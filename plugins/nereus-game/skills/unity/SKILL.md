@@ -127,7 +127,7 @@ Sonnet 5 에서는 주로 **정확성**을 보탤 뿐 기능 대부분은 플러
 
 | `missing` 항목 | 뜻 | 채우는 명령 (사용자 승인 뒤) |
 |---|---|---|
-| `cli` | `unity` 명령이 PATH·`~/.unity/bin` 에 없다 | `curl -fsSL https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.sh \| UNITY_CLI_CHANNEL=beta bash` |
+| `cli` | `unity` 명령이 PATH·`~/.unity/bin` 에 없다 | 공식 설치 스크립트를 받아서 → 읽고 → 실행: `d=$(mktemp -d); curl -fsSL https://public-cdn.cloud.unity3d.com/hub/prod/cli/install.sh -o "$d/install.sh"` → 받는 곳(`public-cdn.cloud.unity3d.com`)·sha256 대조·셸 시작 파일 수정을 확인 → `UNITY_CLI_CHANNEL=beta bash "$d/install.sh"` |
 | `pipeline` | 매니페스트에 `com.unity.pipeline` 이 없다 | `unity pipeline install --project-path .` (매니페스트 변경 — 별도 커밋) |
 | `mcp` | `unity mcp` 를 띄우는 MCP 등록이 없다 | `claude mcp add --scope project --transport stdio unity-editor-mcp unity mcp` |
 

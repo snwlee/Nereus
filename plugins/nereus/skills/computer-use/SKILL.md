@@ -114,6 +114,6 @@ AX 트리에 안 잡히는 Qt·웹뷰·캔버스. 창 스크린샷을 보고 **�
 
 | 상태 | 안내 |
 |---|---|
-| `cua-missing` | `/bin/bash -c "$(curl -fsSL https://cua.ai/driver/install.sh)"` — 설치 스크립트를 먼저 읽고 승인받는다 |
+| `cua-missing` | 공식 설치 스크립트를 받아서 → 읽고 → 실행한다. `install.sh` 는 옆에 있는 `_install-rust.sh` 를 쓰고 없으면 그것을 또 받아 바로 실행하니 둘을 함께 받는다: `d=$(mktemp -d); curl -fsSL https://cua.ai/driver/install.sh -o "$d/install.sh"; curl -fsSL https://cua.ai/driver/_install-rust.sh -o "$d/_install-rust.sh"` → 두 파일을 읽고(GitHub Releases 의 SHA256SUMS 대조, 셸 시작 파일 수정, 끝에 Claude Code 등을 연결하는 `cua-driver connect`) 승인받아 `/bin/bash "$d/install.sh"` (연결을 승인받지 않았으면 `--no-connect`, cosign 이 있으면 `--require-signature`) |
 | `cua-permission-unconfirmed` | 맥 앞에서 `~/.local/bin/cua-driver permissions grant` → 손쉬운 사용·화면 기록 허용 |
 | `orca-missing` | Orca 앱 설치 후 `orca computer permissions` |

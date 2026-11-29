@@ -40,8 +40,11 @@ CI `skill-quality` 잡은 `plugins/*/skills/*/` 의 모든 플러그인 스킬�
 
 2026-11-28 범위 확장(nereus-3d·nereus-ads·nereus-game·nereus-l10n, 28개 스킬 추가) 판정:
 
-- **진짜 지적 → 수정 보류(오너 판단 대기)**: `nereus-game/asset` SC2 — SKILL.md 가 `pch` 를 `curl -fsSL https://patch.gg/install.sh | sh` 로 설치하라고 안내한다.
-  setup 의 설치 안내와 달리 사용자 승인 절차가 없다. baseline 사유에 보류임을 적었고, 고치면 그 항목을 지운다.
+- **진짜 지적 → 2026-11-29 고쳤다**: `nereus-game/asset` SC2 — SKILL.md 가 `pch` 를 원격 스크립트 파이프 실행으로 설치하라고 안내했다.
+  공식 npm 패키지(`@patchgg/cli`) 우선, 스크립트는 받아서 → 읽고 → 실행으로 바꾸고 baseline 항목을 지웠다.
+  같은 패턴이던 `nereus/setup` 의 `detect.mjs` 도구 5개(codegraph·ouroboros·rtk·uv·strix) 설치 명령도 공식 패키지 매니저로 바꿔 SC2 10건이 사라졌다.
+  변형된 형태로 남아 있던 `nereus-game/unity`(`curl … | VAR=x bash`)와 `nereus/computer-use`(`bash -c "$(curl …)"`)는 공식 패키지가 없어
+  임시 폴더에 받아서 → 읽고 → 실행으로 바꿨다. `tests/skills/no-pipe-install.test.ts` 가 이런 변형까지 재발을 막는다.
 - **오탐**: `nereus-game/roblox` EA4 — `templates/economy_math.luau` 의 `maxAffordable` 루프는 `maxLevel` 상한·유한값 검사·가격≥1 검사로 끝이 보장된다.
 - 나머지 26개 스킬은 지적 0건.
 
