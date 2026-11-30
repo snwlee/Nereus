@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 유료 생성 예산 CLI. 잔액·가격은 공급자 사이트에서 읽는다(Aside 브라우저, 로그인 세션 사용). 실패하면 사람에게 묻는다.
+// 유료 생성 예산 CLI. 잔액·가격은 공급자 사이트에서 읽는다(Orca 브라우저, 로그인 세션 사용). 실패하면 사람에게 묻는다.
 //   budget.mjs init --limit <USD>        예산을 정하고 시작 잔액을 읽는다
 //   budget.mjs balance [--set <USD>]     사이트 잔액을 읽는다(자동). 실패 시 종료코드 3 → 사용자에게 물어 --set
 //   budget.mjs plan --usd <USD> --note   배치 전 비용 계획을 기록한다
@@ -8,7 +8,7 @@
 // 저장: <cwd>/.nereus/budget.json — 판정은 hooks/scripts/lib/budget.mjs, 차단은 pre-tool-guard 가 한다.
 import fs from "node:fs";
 import path from "node:path";
-import { execFile } from "node:child_process";
+import { orcaSnapshot } from "./orca-snapshot.mjs";
 import { parseBalance, parsePrices, spentUsd } from "../../../hooks/scripts/lib/budget.mjs";
 
 // 공급자 페이지. 지금은 Higgsfield 만. 다른 공급자는 여기 한 줄을 더한다.
@@ -18,16 +18,6 @@ const PROVIDER_PAGES = Object.freeze({
 
 const arg = (argv, k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
 
-function snapshotCode(url, pages = 1) {
-  return `const bt = await openTab(${JSON.stringify(url)}); await sleep(3500); let bOut = (await snapshot(page)).tree;` +
-    (pages > 1 ? ` for (let bp = 2; bp <= ${pages}; bp++) { try { await page.getByRole('button', { name: 'Page ' + bp }).click(); await sleep(1500); bOut += '\\n' + (await snapshot(page)).tree; } catch (e) { break; } }` : "") +
-    ` console.log(page.url()); console.log(bOut); await closeTab(bt);`;
-}
-
-/** 기본 Aside 러너. 브라우저에 로그인돼 있어야 청구 페이지가 읽힌다. */
-const asideSnapshot = (url, pages) => new Promise((resolve, reject) =>
-  execFile("aside", ["repl", snapshotCode(url, pages)], { timeout: 150_000, maxBuffer: 8 << 20 }, (err, stdout) => (err ? reject(err) : resolve(stdout))));
-
 const fileStore = (cwd) => {
   const f = path.join(cwd, ".nereus", "budget.json");
   return {
@@ -36,17 +26,17 @@ const fileStore = (cwd) => {
   };
 };
 
-const MANUAL = "자동으로 사이트 잔액을 읽지 못했습니다. 사용자에게 공급자 대시보드의 현재 잔액을 물어 `budget.mjs balance --set <USD>` 로 기록하세요. (자동으로 하려면 사용자가 Aside 브라우저에서 한 번 로그인하면 됩니다.)";
+const MANUAL = "자동으로 사이트 잔액을 읽지 못했습니다. 사용자에게 공급자 대시보드의 현재 잔액을 물어 `budget.mjs balance --set <USD>` 로 기록하세요.";
 
 async function readBalance(deps, provider) {
-  try { return parseBalance(await deps.aside(PROVIDER_PAGES[provider].billing, 1)); } catch { return null; }
+  try { return parseBalance(await deps.snapshot(PROVIDER_PAGES[provider].billing, 1)); } catch { return null; }
 }
 
 export async function runBudget(argv, deps = {}) {
   const store = deps.store ?? fileStore(deps.cwd ?? process.cwd());
   const now = deps.now ?? Date.now;
-  const aside = deps.aside ?? asideSnapshot;
-  const d = { ...deps, aside };
+  const snapshot = deps.snapshot ?? orcaSnapshot;
+  const d = { ...deps, snapshot };
   const provider = arg(argv, "--provider") ?? "higgsfield";
   const at = () => new Date(now()).toISOString();
   const cmd = argv[0];
@@ -63,7 +53,7 @@ export async function runBudget(argv, deps = {}) {
   const b = store.read();
   if (cmd === "prices") {
     const p = PROVIDER_PAGES[provider];
-    let text; try { text = await aside(p.pricing, p.pages); } catch (e) { return { code: 3, text: `가격표를 읽지 못했습니다: ${e.message}. ${p.pricing} 에서 직접 확인하세요.` }; }
+    let text; try { text = await snapshot(p.pricing, p.pages); } catch { return { code: 3, text: `가격표를 읽지 못했습니다. ${p.pricing} 에서 직접 확인하세요.` }; }
     const rows = Object.entries(parsePrices(text));
     if (!rows.length) return { code: 3, text: `가격표를 해석하지 못했습니다. ${p.pricing} 에서 직접 확인하세요.` };
     return { code: 0, text: rows.map(([m, v]) => `${m}\t$${v.usd}/${v.unit}`).join("\n") + `\n(정가 기준 · ${at()} · ${p.pricing})` };
