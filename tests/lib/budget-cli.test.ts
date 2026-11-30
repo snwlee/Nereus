@@ -82,3 +82,43 @@ describe("Orca billing page", () => {
     expect(store.peek().readings).toEqual([]);
   });
 });
+
+describe("Orca public pricing pagination", () => {
+  const url = "https://open.higgsfield.ai/pricing";
+  async function readPrices(secondUrl = url + "?page=2") {
+    const { orcaSnapshot } = await import("../../plugins/nereus/skills/montage/scripts/orca-snapshot.mjs");
+    const urls = [url, secondUrl, url + "?page=3"];
+    const clicks: string[][] = [];
+    let pageNumber = 1;
+    const run = async (args: string[]) => {
+      if (args[0] === "click") {
+        clicks.push(args);
+        pageNumber++;
+      }
+      return {
+        url: urls[pageNumber - 1], browserPageId: "prices-tab",
+        snapshot: `link "Model ${pageNumber}" text: "from $0.25/s"`,
+        refs: { next: { role: "button", name: "Page " + (pageNumber + 1) } },
+      };
+    };
+    const result = await runBudget(["prices"], {
+      store: mem(), snapshot: () => orcaSnapshot(url, 3, { run, profile: "fixture" }),
+    });
+    return { result, clicks };
+  }
+
+  it("reads all three price lists and guards each click with its current URL", async () => {
+    const { result, clicks } = await readPrices();
+    expect(result.code).toBe(0);
+    for (const n of [1, 2, 3]) expect(result.text).toContain("Model " + n);
+    expect(clicks).toEqual([url, url + "?page=2"].map(expected =>
+      ["click", "--page", "prices-tab", "--expect-url", expected, "--element", "@next"]));
+  });
+
+  it.each(["https://example.test/pricing?page=2", "https://open.higgsfield.ai/billing?page=2", url + "?page=4"])(
+    "rejects an unexpected pagination target %s before another click", async actual => {
+      const { result, clicks } = await readPrices(actual);
+      expect(result.code).toBe(3);
+      expect(clicks).toHaveLength(1);
+    });
+});

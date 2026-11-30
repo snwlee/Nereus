@@ -44,7 +44,8 @@ export async function orcaSnapshot(url, pages, {
       let result;
       for (let attempt = 0; attempt < 10; attempt++) {
         result = await run(["snapshot", "--page", page]);
-        if (result.url !== url || result.browserPageId !== page) throw new Error("Unexpected page");
+        const pricePage = n > 1 && result.url === `${url}?page=${n}`;
+        if (result.browserPageId !== page || (result.url !== url && !pricePage)) throw new Error("Unexpected page");
         if (billing) {
           if (/(?:link|button|heading) "(?:log in|sign in)"/i.test(result.snapshot))
             throw new Error("Sign-in required");
@@ -65,7 +66,7 @@ export async function orcaSnapshot(url, pages, {
       if (n === pages) break;
       const next = Object.entries(result.refs).find(([, ref]) => ref.role === "button" && ref.name === "Page " + (n + 1));
       if (!next) break;
-      await run(["click", "--page", page, "--expect-url", url, "--element", "@" + next[0]]);
+      await run(["click", "--page", page, "--expect-url", result.url, "--element", "@" + next[0]]);
     }
     return content.join("\n");
   } finally {
