@@ -8,15 +8,15 @@ fingerprints:
   rule_id: MP3
   file: references/security/ai-and-llm.md
   reason: "보안 리뷰 참고 문서가 메모리 오염 공격을 설명하는 본문이다. 데이터 파일 오탐."
-- hash: sha256:1e15e9462b5c18dc76aaf5beeaa0f6e3ad05f119a14f3383ac36e2ffed611b86
+- hash: sha256:7becb26121f25f87675fe24013bf77b7155a0b9cf12e5acaf7e920eb8c2a3f43
   rule_id: AE1
   file: SKILL.md
   reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 스크립트를 부분 분석했다는 커버리지 신호. 위협 근거 없음."
-- hash: sha256:c93a9f7955d748a0e7028dd07eacd5683015375c903b9e15f011243f99abcf2e
+- hash: sha256:8c40291fd6c040ab1e2cc444299cb23fbc23353c74764cae5bc675c51ee406b0
   rule_id: AE1
   file: SKILL.md
   reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 스크립트를 부분 분석했다는 커버리지 신호. 위협 근거 없음."
-- hash: sha256:d43ef4dc99b76d851fd960e80edb22cea47a96841747587ca3407e42a35379c4
+- hash: sha256:4704c9dc81cea72f9749c25590680467afbe40af14df817423f6dba552a61483
   rule_id: AE1
   file: SKILL.md
   reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 스크립트를 부분 분석했다는 커버리지 신호. 위협 근거 없음."

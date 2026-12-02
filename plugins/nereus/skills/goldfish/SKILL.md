@@ -69,6 +69,21 @@ Affected Scope (lines or section header), Discrepancy, Rationale & Recommendatio
 
 6단계는 `GoldfishContext` 를 `none` 으로 둔다. 문서 하나만으로 이해되는지가 검사 대상이다.
 
+### 실행처 선택 (claude · codex · agy)
+
+기본은 모두 `claude`(위의 `Agent`)다. 설정 `reviewerBackend`(전체)나 `crossModel`(`codex`|`agy`, 단계마다 리뷰어 1명만 — `crossReviewer` 로 지정, 생략하면 단계의 마지막)로 바꾼다. `plan` 출력의 각 리뷰어 `backend` 가 이 단계의 실행처다. `crossFallbacks` 가 있으면 계획 단계에서 CLI 가 없어 claude 로 내린 것이니 보고서에 적는다.
+
+`backend` 가 `codex`·`agy` 인 리뷰어는 `Agent` 대신 러너로 돌린다. 프롬프트는 위와 같은 것만(대화 기록 금지) 파일에 저장해 넘긴다:
+
+```bash
+node "<plan.crossRunner>" <codex|agy> --log .nereus/goldfish/<이름>/cross-fallbacks.jsonl --label <리뷰어> < "$PROMPT_FILE"
+```
+
+- 러너는 비밀값처럼 보이는 문자열을 지우고, `.env`·키 파일 경로가 프롬프트에 있으면 보내지 않는다. 읽기 전용(codex 샌드박스, agy plan 모드)으로만 돈다.
+- 종료 코드 3 은 교차 실행처가 실패한 것이다(CLI 없음·로그인 안 됨·사용 한도·시간 초과·비밀 경로). stderr 한 줄의 사유를 읽고 **같은 프롬프트를 `Agent`(claude)로 돌려 대체**한다. 대체했으면 단계 보고서 `## Reviewer Status` 의 그 행 세 번째 열에 `fallback(<요청>:<사유>)` 를 적는다(`| 이름 | completed | fallback(agy:limit) |`). 로그 파일에도 남는다. Codex 에서는 `--fallback <reviewerModel>` 을 붙여 러너가 claude CLI 로 직접 대체한다.
+- 성공해도 출력 형식이 §2 와 다르면 claude 처럼 합친다. 교차 리뷰어도 발견 0개로 세지 않는다 — 빈 응답은 실패다.
+- agy 는 Antigravity 약관상 `agy -p` 를 다른 하네스의 도구·서브에이전트로 부르는 것이 허용된다(Additional Terms 6조·공식 FAQ, 2026-12-03 확인). 토큰·자격증명을 직접 다루지 않고 설치된 바이너리만 부른다.
+
 ### 보고서 합치기 (이 세션이 synthesizer 역할)
 
 리뷰어 응답을 `personas/synthesizer.md` 의 REVIEW 형식으로 합쳐 단계 보고서에 쓴다: 맨 위 `## Reviewer Status` 표(`completed`/`not run`), 그 아래 `### <이슈> - Severity: <Blocker|Major|Nit>` 와 `* **Reviewer Lens:**`, `* **Affected Scope:**`. 이 형식이어야 `judge` 가 읽는다.

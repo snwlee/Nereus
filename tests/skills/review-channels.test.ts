@@ -40,7 +40,9 @@ describe("디자인·리뷰 경로에 Gemini·agy 가 없다", () => {
     it(f, () => {
       const t = read(f);
       expect(t).not.toMatch(/Gemini/i);
-      expect(t).not.toMatch(/\bagy\b/);
+      // 2026-12-03 오너 승인: review 2차 의견의 교차 모델 실행처로 agy 를 되살렸다(아이템 270).
+      // 약관 확인 후 review 스킬 본문만 agy 를 말할 수 있다. 디자인·빌드·공통 경로에는 여전히 없다.
+      if (f !== "skills/review/SKILL.md") expect(t).not.toMatch(/\bagy\b/);
     });
   }
 });
