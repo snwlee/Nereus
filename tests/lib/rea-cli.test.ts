@@ -1,0 +1,50 @@
+import { describe, it, expect } from "vitest";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { spawnSync } from "node:child_process";
+const run = (...a: string[]) => spawnSync(process.execPath, ["plugins/nereus-rea/lib/cli.mjs", ...a], { encoding: "utf8" });
+describe("rea cli", () => {
+  it("init → check", () => { const root = fs.mkdtempSync(path.join(os.tmpdir(), "rea-cli-")); fs.writeFileSync(path.join(root, "a.bin"), "x");
+    const i = run("authz", "init", "--root", root, "--basis", "owned", "--requester", "me", "--approver", "me", "--reference", "self",
+      "--purpose", "확인", "--mode", "static", "--target", path.join(root, "a.bin"), "--expires", "2099-01-01");
+    expect(i.status, i.stderr).toBe(1); // 366일 초과
+    const ok = run("authz", "init", "--root", root, "--basis", "owned", "--requester", "me", "--approver", "me", "--reference", "self",
+      "--purpose", "확인", "--mode", "static", "--target", path.join(root, "a.bin"), "--expires", new Date(Date.now() + 864e5 * 30).toISOString().slice(0, 10));
+    expect(ok.status, ok.stderr).toBe(0);
+    const rec = JSON.parse(fs.readFileSync(path.join(root, ".nereus/rea/authorization.json"), "utf8"));
+    expect(rec.targets[0].sha256).toMatch(/^[0-9a-f]{64}$/); expect(rec.recordedAt).toBe(new Date().toISOString().slice(0, 10));
+    expect(fs.readFileSync(path.join(root, ".nereus/rea/.gitignore"), "utf8")).toMatch(/^\*/m);
+    expect(run("authz", "check", "--root", root).status).toBe(0);
+    expect(run("authz", "init", "--root", root, "--basis", "owned").status).toBe(1); });
+  it("디렉터리 대상은 kind dir, 없는 경로는 1", () => { const root = fs.mkdtempSync(path.join(os.tmpdir(), "rea-cli-"));
+    const exp = new Date(Date.now() + 864e5 * 30).toISOString().slice(0, 10);
+    const base = ["authz", "init", "--root", root, "--basis", "owned", "--requester", "me", "--approver", "me", "--reference", "self", "--purpose", "확인", "--mode", "static", "--expires", exp];
+    expect(run(...base, "--target", path.join(root, "nope")).status).toBe(1);
+    expect(run(...base, "--target", root).status).toBe(0);
+    expect(JSON.parse(fs.readFileSync(path.join(root, ".nereus/rea/authorization.json"), "utf8")).targets[0].kind).toBe("dir"); });
+  it("parity", () => { const root = fs.mkdtempSync(path.join(os.tmpdir(), "rea-cli-"));
+    expect(run("parity", "verdict", "--root", root).status).toBe(1);
+    expect(run("parity", "sign", "--by", "me", "--root", root).status).toBe(1);
+    fs.mkdirSync(path.join(root, ".nereus/rea"), { recursive: true });
+    const P = { status: "pass", evidence: "ok" };
+    fs.writeFileSync(path.join(root, ".nereus/rea/parity.json"), JSON.stringify({ items: [{ id: "a", tier: "must" }], reviews: [{ at: "2026-12-02T01:00:00Z", results: { a: P } }, { at: "2026-12-02T02:00:00Z", results: { a: P } }] }));
+    expect(run("parity", "sign", "--by", "me", "--root", root).status).toBe(0);
+    expect(JSON.parse(run("parity", "verdict", "--root", root).stdout).done).toBe(true); });
+  it("깨진 parity.json 은 없음과 구분", () => { const root = fs.mkdtempSync(path.join(os.tmpdir(), "rea-cli-"));
+    fs.mkdirSync(path.join(root, ".nereus/rea"), { recursive: true }); fs.writeFileSync(path.join(root, ".nereus/rea/parity.json"), "{");
+    expect(JSON.parse(run("parity", "verdict", "--root", root).stdout).reasons.join()).toMatch(/읽을 수 없다/); });
+  it("심볼릭 링크 .nereus 에는 쓰지 않는다", () => { const root = fs.mkdtempSync(path.join(os.tmpdir(), "rea-cli-")); const other = fs.mkdtempSync(path.join(os.tmpdir(), "rea-other-"));
+    fs.symlinkSync(other, path.join(root, ".nereus"));
+    const exp = new Date(Date.now() + 864e5 * 30).toISOString().slice(0, 10);
+    expect(run("authz", "init", "--root", root, "--basis", "owned", "--requester", "me", "--approver", "me", "--reference", "self", "--purpose", "확인", "--mode", "static", "--target", root, "--expires", exp).status).toBe(1);
+    expect(fs.existsSync(path.join(other, "rea"))).toBe(false); });
+  it("check --verify 는 대상 해시를 다시 잰다", () => { const root = fs.mkdtempSync(path.join(os.tmpdir(), "rea-cli-")); const f = path.join(root, "a.bin"); fs.writeFileSync(f, "x");
+    const exp = new Date(Date.now() + 864e5 * 30).toISOString().slice(0, 10);
+    expect(run("authz", "init", "--root", root, "--basis", "owned", "--requester", "me", "--approver", "me", "--reference", "self", "--purpose", "확인", "--mode", "static", "--target", f, "--expires", exp).status).toBe(0);
+    expect(run("authz", "check", "--verify", "--root", root).status).toBe(0);
+    fs.writeFileSync(f, "changed");
+    const r = run("authz", "check", "--verify", "--root", root); expect(r.status).toBe(1); expect(r.stdout).toMatch(/sha256/); });
+  it("심볼릭 링크로 불려도 동작", () => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rea-ln-")); fs.symlinkSync(path.resolve("plugins/nereus-rea"), path.join(dir, "p"));
+    const r = spawnSync(process.execPath, [path.join(dir, "p/lib/cli.mjs"), "node"], { encoding: "utf8" }); expect(JSON.parse(r.stdout).required).toMatch(/22/); });
+  it("필수 누락은 1", () => expect(run("authz", "init", "--root", os.tmpdir(), "--basis", "owned").status).toBe(1));
+  it("기록 없음 check 는 1", () => expect(run("authz", "check", "--root", "/nonexistent-rea").status).toBe(1));
+  it("node", () => { const r = run("node"); expect(JSON.parse(r.stdout).required).toMatch(/22\.23\.4/); });
+});

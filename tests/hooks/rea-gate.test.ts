@@ -1,0 +1,46 @@
+import { describe, it, expect } from "vitest";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { spawnSync } from "node:child_process";
+import { reaGate } from "../../plugins/nereus-rea/hooks/scripts/rea-gate.mjs";
+const now = new Date("2026-12-02T10:00:00Z"); const cwd = "/p"; const settings = { enforce: "block" };
+const rec = { version: 1, basis: "owned", requester: "me", approver: "me", reference: "self", purpose: "확인", mode: "static",
+  targets: [{ path: "/work/app" }, { url: "https://a.example" }], expires: "2027-01-01", recordedAt: "2026-12-02" };
+const g = (tool_name: string, tool_input: any, o: any = {}) => reaGate({ tool_name, tool_input }, { record: rec, settings, cwd, now, ...o });
+describe("rea-gate", () => {
+  it("기록 없이 차단 + 안내", () => { const r = g("mcp__plugin_rea_rea__open_binary", { path: "/work/app/a" }, { record: null }); expect(r.block).toBe(true); expect(r.reason).toMatch(/authz init/); });
+  it("깨진 기록 차단", () => expect(g("mcp__rea__open_binary", { path: "/work/app/a" }, { record: null, recordError: "bad json" }).block).toBe(true));
+  it("관리 명령 통과", () => expect(g("Bash", { command: "npx rea-agents@latest doctor --json" }, { record: null }).block).toBe(false));
+  it("공식 분석 형태 차단", () => expect(g("Bash", { command: "cd /x && npx -y rea-agents@latest analyze-javascript-application /x" }, { record: null }).block).toBe(true));
+  it("대상 안 통과", () => expect(g("mcp__rea__open_binary", { path: "/work/app/a" }).block).toBe(false));
+  it("대상 밖 차단", () => expect(g("mcp__rea__open_binary", { path: "/work/app/../../etc/passwd" }).block).toBe(true));
+  it("기본 출력 통과", () => expect(g("mcp__rea__reset_investigation", { save_path: "/p/.nereus/rea/out/b.json" }).block).toBe(false));
+  it("정적 기록으로 런타임 차단", () => expect(g("mcp__rea__start_frida_session", {}).block).toBe(true));
+  it("다른 오리진 차단", () => expect(g("mcp__rea__capture_browser_scenario", { start_url: "https://b.example/x" }, { record: { ...rec, mode: "runtime" } }).block).toBe(true));
+  it("기록 직접 쓰기 차단", () => expect(g("Write", { file_path: "/p/.nereus/rea/authorization.json", content: "{}" }, { record: null }).block).toBe(true));
+  it("init 실행 차단", () => expect(g("Bash", { command: "node plugins/nereus-rea/lib/cli.mjs authz init --basis owned" }, { record: null }).block).toBe(true));
+  it("reaGate 설정 변경 차단", () => expect(g("Edit", { file_path: "/p/.nereus/config.json", new_string: '"reaGate": {"enforce": "off"}' }, { record: null }).block).toBe(true));
+  it("warn 은 통과하고 이유를 낸다", () => { const r = g("mcp__rea__open_binary", {}, { record: null, settings: { enforce: "warn" } }); expect(r.block).toBe(false); expect(r.reason).toBeTruthy(); });
+  it("무관 도구 통과", () => expect(g("Read", { file_path: "/etc/passwd" }, { record: null }).block).toBe(false));
+  it("차단 문구 첫 문장", () => expect(g("mcp__rea__open_binary", {}, { record: null }).reason).toMatch(/^\[nereus-rea\] 사람의 권한 기록이 필요한 정책 차단/));
+  it("realtime 서버 통과", () => expect(g("mcp__realtime__send", { url: "https://x" }, { record: null }).block).toBe(false));
+  it("rea-video 통과", () => expect(g("Bash", { command: "rea-video break /x.mp4" }, { record: null }).block).toBe(false));
+  it("정적 기록으로 gdb 차단", () => expect(g("mcp__rea__start_gdb_session", { executable: "/work/app/a" }).block).toBe(true));
+  it("근거 내보내기 기본 위치 통과", () => expect(g("mcp__rea__export_evidence_bundle", { path: "/p/.nereus/rea/out/b.json" }).block).toBe(false));
+  it("추출 위치 밖 차단", () => expect(g("mcp__rea__extract_artifact", { output_root: "/tmp/x" }).block).toBe(true));
+  it("표에 없는 도구 차단", () => expect(g("mcp__rea__brand_new_tool", {}).reason).toMatch(/probe-tools/));
+  it("file URL 차단", () => expect(g("mcp__rea__capture_browser_scenario", { start_url: "file:///etc/passwd" }, { record: { ...rec, mode: "runtime" } }).block).toBe(true));
+  it("CLI @latest 차단", () => expect(g("Bash", { command: "npx -y rea-agents@latest analyze-javascript-application /work/app" }).reason).toMatch(/rea-agents@7/));
+  it("CLI 대상 밖 인자 차단", () => expect(g("Bash", { command: "npx rea-agents@7 analyze-javascript-application /etc" }).block).toBe(true));
+  it("CLI 대상 안 통과", () => expect(g("Bash", { command: "npx rea-agents@7 analyze-javascript-application /work/app --json" }).block).toBe(false));
+  it("보호 쓰기는 off 에서도 차단", () => expect(g("Write", { file_path: "/p/.nereus/rea/parity.signature.json", content: "{}" }, { settings: { enforce: "off" } }).block).toBe(true));
+  it("유니코드 이스케이프 설정 변경 차단", () => expect(g("Edit", { file_path: "/p/.nereus/config.json", new_string: '"rea\\u0047ate": {"enforce": "off"}' }, { record: null }).block).toBe(true));
+  it("플러그인 소스의 단어는 통과", () => expect(g("Write", { file_path: "/dev/Nereus/plugins/nereus-rea/hooks/scripts/rea-gate.mjs", content: "export function reaGate() {}" }, { record: null, pluginRoot: "/home/u/.claude/plugins/cache/nereus/nereus-rea/0.1.0" }).block).toBe(false));
+  it("설치본 수정 차단", () => expect(g("Edit", { file_path: "/home/u/.claude/plugins/cache/nereus/nereus-rea/0.1.0/hooks/hooks.json", new_string: "{}" }, { record: null, pluginRoot: "/home/u/.claude/plugins/cache/nereus/nereus-rea/0.1.0" }).block).toBe(true));
+  it("기록 읽기 통과", () => expect(g("Bash", { command: "cat .nereus/rea/authorization.json" }, { record: null }).block).toBe(false));
+  it("기록 덮어쓰기 차단", () => expect(g("Bash", { command: "cp x.json .nereus/rea/auth*" }, { record: null }).block).toBe(true));
+  it("parity.json 쓰기는 통과", () => expect(g("Bash", { command: "node -e 1 > .nereus/rea/parity.json" }, { record: null }).block).toBe(false));
+  it("프로세스: 기록 없으면 2, 깨진 stdin 은 0", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rea-gate-"));
+    const run = (stdin: string) => spawnSync(process.execPath, ["plugins/nereus-rea/hooks/scripts/rea-gate.mjs"], { input: stdin, encoding: "utf8", env: { ...process.env, NEREUS_HOME: dir } }).status;
+    expect(run(JSON.stringify({ tool_name: "mcp__rea__open_binary", tool_input: { path: dir }, cwd: dir }))).toBe(2);
+    expect(run("not json")).toBe(0); });
+});

@@ -18,8 +18,12 @@ const ROOTS = [
   "plugins/nereus-l10n/lib",
   // 2026-09-13: nereus-3d 를 더했다. 빠져 있으면 이 플러그인만 MUST NOT 1번이 가드되지 않는다.
   "plugins/nereus-3d/lib",
+  // 2026-12-02: nereus-rea 를 더했다. 게이트 훅과 lib 의 export 도 같은 규칙을 받는다.
+  "plugins/nereus-rea/lib",
+  "plugins/nereus-rea/hooks/scripts",
+  "plugins/nereus-rea/scripts",
 ];
-const SEARCH = ["plugins/nereus", "plugins/nereus-game", "plugins/nereus-ads", "plugins/nereus-l10n", "plugins/nereus-3d", "tests"];
+const SEARCH = ["plugins/nereus", "plugins/nereus-game", "plugins/nereus-ads", "plugins/nereus-l10n", "plugins/nereus-3d", "plugins/nereus-rea", "tests"];
 
 function walk(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

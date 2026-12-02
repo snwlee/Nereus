@@ -1,0 +1,19 @@
+{
+  "note": "코어 확장점에 붙는 순수 데이터. 코어는 이 파일을 읽기만 하고 코드를 import() 하지 않는다. 라우트는 좁게 쓴다 — `분석`·`역`·`리버스` 단독 단어는 거의 모든 프롬프트에 걸리므로 쓰지 않는다. `rea-video` 는 다른 프로젝트(영상)라 nereus:montage 가 받는다.",
+  "routes": [
+    {
+      "skill": "nereus-rea:rea",
+      "why": "배포 산출물을 읽는 도구가 하네스에 없고 남의 산출물에는 권한 확인이 필요하다",
+      "re": "리버스\\s?엔지니어|역공학|역분석|리버싱|디컴파일|decompil|disassembl|reverse[\\s-]?engineer|\\brea\\b(?![-\\s]?video)|바이너리\\s?분석|apk\\s?(분석|디컴파일)|ghidra|\\bida\\s?pro\\b|frida|jadx"
+    }
+  ],
+  "companions": [
+    {
+      "id": "rea@rea",
+      "marketplace": "morluto/rea",
+      "label": "rea (공식 엔진 — MCP·공식 스킬)",
+      "scope": "user",
+      "why": "엔진·공식 스킬·MCP 274개 도구를 위임한다 — 복제하면 버전마다 낡는다"
+    }
+  ]
+}

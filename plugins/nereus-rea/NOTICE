@@ -1,0 +1,32 @@
+nereus-rea
+Copyright (c) 2026 snwlee
+
+This plugin is distributed under the MIT License.
+
+---
+
+This plugin does not bundle third-party code. It declares the official rea
+plugin as a companion and delegates all analysis to it:
+
+  rea (Reverse Engineer Anything)
+  https://github.com/morluto/rea  ·  npm: rea-agents
+  Licensed under the MIT License.
+
+The tool classification table (lib/rea-7.json) is generated from the tool
+names and input-key names that rea-agents 7.0.0 reports over MCP tools/list.
+references/coverage.md summarizes rea's docs/reference/supported-targets.md.
+
+---
+
+Concepts (not code) adapted from:
+
+  reverse-engineer-anything-self-learning-loop
+  https://github.com/Speedrunlab/reverse-engineer-anything-self-learning-loop
+  Licensed under the MIT License.
+  Used: an authorization check before analysis, a parity checklist, and
+  "two consecutive passing reviews" as the completion condition.
+
+  reanimate
+  https://github.com/NiazMorshed2007/reanimate
+  Licensed under the MIT License.
+  Referenced as the delegate for web animation (record -> spec -> build -> verify).

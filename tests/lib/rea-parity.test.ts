@@ -1,0 +1,25 @@
+import { describe, it, expect } from "vitest";
+import { verdict, hashItems, score } from "../../plugins/nereus-rea/lib/parity.mjs";
+const items = [{ id: "a", tier: "must" }, { id: "b", tier: "must" }, { id: "c", tier: "should" }];
+const sig = { by: "me", at: "2026-12-02", itemsHash: hashItems(items) };
+const P = { status: "pass", evidence: "npm test -- a (exit 0)" };
+const pass = { at: "2026-12-02T01:00:00Z", results: { a: P, b: P, c: { status: "fail" } } };
+const pass2 = { ...pass, at: "2026-12-02T02:00:00Z" };
+const half = { at: "t", results: { a: P } };
+describe("parity", () => {
+  it("빠진 필수는 fail", () => expect(score(items, half)).toBe(0.5));
+  it("필수 0개는 null", () => expect(score([{ id: "c", tier: "should" }], pass)).toBe(null));
+  it("근거 없는 pass 는 fail", () => expect(score(items, { at: "t", results: { a: { status: "pass" }, b: P } })).toBe(0.5));
+  it("한 번은 부족", () => expect(verdict({ items, reviews: [half, pass], signature: sig }).done).toBe(false));
+  it("두 번 연속", () => expect(verdict({ items, reviews: [pass, pass2], signature: sig }).done).toBe(true));
+  it("같은 시각 두 리뷰는 한 번", () => { const v = verdict({ items, reviews: [pass, pass], signature: sig }); expect(v.done).toBe(false); expect(v.reasons.join()).toMatch(/시각/); });
+  it("시각이 아닌 at 은 순서로 치지 않는다", () => expect(verdict({ items, reviews: [{ ...pass, at: "a" }, { ...pass, at: "b" }], signature: sig }).done).toBe(false));
+  it("서명 없음", () => expect(verdict({ items, reviews: [pass, pass2] }).done).toBe(false));
+  it("서명 뒤 변경", () => expect(verdict({ items: items.slice(1), reviews: [pass, pass2], signature: sig }).done).toBe(false));
+  it("검증 불가는 사람에게", () => { const v = verdict({ items, reviews: [pass, { at: "t", results: { a: P, b: { status: "untestable" } } }], signature: sig });
+    expect(v.done).toBe(false); expect(v.needsHuman).toEqual(["b"]); });
+  it("정체", () => { const up = { at: "t", results: { a: P, b: P } };
+    expect(verdict({ items, reviews: [half, up, half], signature: sig }).stalled).toBe(true);
+    expect(verdict({ items, reviews: [half, half, up], signature: sig }).stalled).toBe(false);
+    expect(verdict({ items, reviews: [half, half], signature: sig }).stalled).toBe(false); });
+});
