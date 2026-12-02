@@ -2,6 +2,7 @@
 // 대상 해석 → 기능/구현 범위 분할 → 리뷰어 맥락 링크 수집 → 보고서 파싱 → 라운드 수렴 판정.
 // 출처: google/elephant-goldfish-model (Apache-2.0) skills/egm-review·egm-review-loop 의 규칙을 코드로 옮겼다.
 // 사용: node goldfish.mjs plan <대상> [--mode full|feature|implementation] [--size small|medium|large]
+//       (설정 reviewerBackend·crossModel·crossReviewer 로 리뷰어별 실행처 claude|codex|agy 를 배정한다)
 //       node goldfish.mjs parse <보고서.md>
 //       node goldfish.mjs judge <원장.json> <보고서.md> [--not-run a,b]
 //       node goldfish.mjs settle <원장.json> [--settle 키]... [--fixed 키]...
@@ -9,10 +10,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { modelsFor, resolveSize } from "../../spec/scripts/model-tiers.mjs";
+import { loadConfig } from "../../../hooks/scripts/lib/config.mjs";
+import { planBackends } from "./reviewer-backends.mjs";
 
 const SKILL_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PERSONAS = path.join(SKILL_DIR, "personas");
 const STANDARDS = path.join(SKILL_DIR, "standards");
+const CROSS_RUNNER = path.join(SKILL_DIR, "scripts", "cross-reviewer.mjs");
 
 export const MAX_ROUNDS = 5;
 const CLEAN_ROUNDS_TO_CONVERGE = 2;
@@ -150,10 +154,11 @@ const reviewerPaths = (rv) => ({
   standard: rv.standard ? path.join(STANDARDS, `${rv.standard}.md`) : null,
 });
 
-export function planReview(target, { cwd = process.cwd(), mode = "full", size, harness } = {}) {
+export function planReview(target, { cwd = process.cwd(), mode = "full", size, harness, config = {}, exists } = {}) {
   const sz = resolveSize(size);
   const t = resolveTarget(target, cwd);
   const notes = [];
+  const crossFallbacks = [];
   let effective = mode;
   if (!t.detailed.length && mode !== "feature") {
     if (mode === "implementation") throw new Error("구현 범위(Detailed)가 없어 implementation 모드를 돌릴 수 없다");
@@ -166,6 +171,11 @@ export function planReview(target, { cwd = process.cwd(), mode = "full", size, h
   if (context.outside.length || context.urls.length) {
     notes.push("작업 디렉터리 밖 링크·URL 은 자동으로 넣지 않는다 — URL 은 파일로 저장해 절대 경로로 넘긴다");
   }
+  const stages = stagesFor(effective).map((s) => {
+    const { backends, fallbacks } = planBackends(config, s.reviewers.map((rv) => rv.name), exists);
+    crossFallbacks.push(...fallbacks.map((f) => ({ stage: s.n, ...f })));
+    return { ...s, reviewers: s.reviewers.map((rv) => ({ ...reviewerPaths(rv), backend: backends[rv.name] })) };
+  });
   return {
     target: path.resolve(cwd, target),
     kind: t.kind,
@@ -174,7 +184,9 @@ export function planReview(target, { cwd = process.cwd(), mode = "full", size, h
     detailed: t.detailed,
     context,
     synthesizer: path.join(PERSONAS, "synthesizer.md"),
-    stages: stagesFor(effective).map((s) => ({ ...s, reviewers: s.reviewers.map(reviewerPaths) })),
+    stages,
+    crossRunner: CROSS_RUNNER,
+    ...(crossFallbacks.length ? { crossFallbacks } : {}),
     reviewerModel: modelsFor(sz.size).reviewer,
     ...(harness === "codex" ? { reviewerRunner: "claude-cli" } : {}),
     size: sz.size,
@@ -255,7 +267,7 @@ const opt = (args, flag) => optAll(args, flag)[0];
 
 function main(argv) {
   const [cmd, ...args] = argv;
-  if (cmd === "plan" && args[0]) return planReview(args[0], { cwd: process.cwd(), mode: opt(args, "--mode") ?? "full", size: opt(args, "--size"), harness: opt(args, "--harness") });
+  if (cmd === "plan" && args[0]) return planReview(args[0], { cwd: process.cwd(), mode: opt(args, "--mode") ?? "full", size: opt(args, "--size"), harness: opt(args, "--harness"), config: loadConfig() });
   if (cmd === "parse" && args[0]) return parseReport(fs.readFileSync(args[0], "utf8"));
   if (cmd === "judge" && args[1]) {
     const report = parseReport(fs.readFileSync(args[1], "utf8"));

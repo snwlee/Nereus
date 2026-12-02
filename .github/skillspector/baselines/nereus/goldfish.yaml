@@ -4,6 +4,10 @@ version: 2
 scanner_version: 2.13.7
 rules: []
 fingerprints:
+- hash: sha256:c934813cb946fe54950d2b077153a0f72e4fc73944cda7ae6a933905f34e6f05
+  rule_id: LP3
+  file: SKILL.md
+  reason: "교차 모델 러너(cross-reviewer.mjs)가 사용자가 설치한 codex·agy CLI 를 읽기 전용으로 부른다. 네트워크는 그 CLI 가 쓰며 이 스킬이 자격증명을 다루지 않는다. 의도된 동작(오너 승인 2026-12-03)."
 - hash: sha256:9e25941b62dfe62d70ccd919695da34e17b2c3b8473628b5b84e0a5bd7faead4
   rule_id: EA3
   file: standards/feature-spec-standard.md

@@ -5,6 +5,8 @@ import { userConfigDir, projectStateDir } from "./paths.mjs";
 
 export const DEFAULTS = Object.freeze({
   secondOpinion: "egm", // "egm"(OCR+EGM) | "codex"(+Codex) | "none"(OCR만) | ["ocr","egm"] 같은 배열. 이전 값 both·gemini 는 egm 으로 읽는다
+  reviewerBackend: "claude", // goldfish·review 새 맥락 리뷰어의 실행처: "claude"(기본) | "codex" | "agy". CLI 없음·로그인 안 됨·한도·시간 초과면 claude 로 대체하고 기록한다
+  crossModel: null, // "codex" | "agy" — 리뷰어 중 1명(crossReviewer, 생략하면 단계의 마지막)만 다른 계열로 돌리는 교차 모델 옵션
   tdd: { exclude: ["**/migrations/**", "**/*.config.*", "**/*.d.ts", "**/generated/**", "**/*.g.dart", "**/*.freezed.dart"] },
   pdf: { engine: "typst", font: "Noto Sans KR" },
   image: { backend: "auto" }, // auto | web | api

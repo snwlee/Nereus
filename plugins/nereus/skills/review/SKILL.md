@@ -58,6 +58,7 @@ Codex 는 **PATH 존재가 아니라 실제 응답**으로 판정한다(프로�
   ```
   리뷰는 보통 커밋 **전**에 돈다 — 커밋 범위만 주면 서브에이전트는 아무것도 못 본다. 두 범위 중 실제로 변경이 있는 쪽을 넣는다.
   독립 리뷰어를 띄울 수 없으면 EGM 을 `skipped` 로 알린다.
+  **교차 모델 (선택).** `egmBackends` 가 페르소나별 실행처다(기본 모두 `claude`). 설정 `crossModel` 이 `codex`·`agy` 면 페르소나 1명만 그쪽에서 돈다. 그 페르소나는 `Agent` 대신 `node "<crossRunner>" <codex|agy> --log <세션 작업 폴더>/cross-fallbacks.jsonl < 프롬프트파일` 로 돌린다(프롬프트는 위와 같고 대화 기록·비밀값은 넣지 않는다 — 러너가 비밀값을 지우고 비밀 파일 경로는 막는다). 종료 코드 3(CLI 없음·로그인 안 됨·한도·시간 초과)이면 같은 프롬프트를 `Agent` 로 돌려 대체하고 `review.md` 에 `fallback(<요청>:<사유>)` 를 적는다. 자세한 절차는 goldfish 스킬의 "실행처 선택".
 - **Codex (명시했을 때만)**: `codex review` (또는 codex 플러그인의 `/codex:adversarial-review`). 결과를 파일·줄·심각도·메시지로 정리한다.
 
 직접 리뷰할 때는 아래 조용한 실패 5항을 반드시 훑는다 (출처: ecc `silent-failure-hunter`. 기계 게이트가 `silent_failure`으로 잡는 것은 빙산의 일각이다):

@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { which, run } from "../../../hooks/scripts/lib/exec.mjs";
 import { loadConfig } from "../../../hooks/scripts/lib/config.mjs";
 import { modelsFor, resolveSize } from "../../spec/scripts/model-tiers.mjs";
+import { planBackends } from "../../goldfish/scripts/reviewer-backends.mjs";
 
 // NEEDS_VALIDATION 은 심각도가 아니라 "배포·환경 사실 하나가 없어 판정 보류"다. 게이트를 막지 않고 맨 뒤에 둔다.
 const ORDER = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO", "NEEDS_VALIDATION"];
@@ -25,6 +26,9 @@ const PERSONA_DIR = path.resolve(fileURLToPath(new URL("../../goldfish/personas/
 export const EGM_PERSONAS = Object.freeze(["codebase_details.md", "design_critic.md"].map((f) => path.join(PERSONA_DIR, f)));
 
 /** security 의 CRITICAL/HIGH 를 반박해 보는 새 맥락 검증자 페르소나 (출처: cloudflare/security-audit-skill, MIT). */
+/** 교차 모델 러너(codex·agy → 실패 시 claude 대체). goldfish 와 공유한다. */
+const CROSS_RUNNER = path.resolve(fileURLToPath(new URL("../../goldfish/scripts/cross-reviewer.mjs", import.meta.url)));
+
 export const SECURITY_REFUTER_PERSONA = path.join(PERSONA_DIR, "security_refuter.md");
 
 const SHORTHAND = {
@@ -219,15 +223,21 @@ export function severityAction(severity) {
 }
 
 // 출력의 plan 키는 runners(어떤 리뷰어가 도는지)다. EGM 이 돌 때만 서브에이전트 별칭을 싣는다.
-export function reviewOutput({ mode, runners, size, harness }) {
+export function reviewOutput({ mode, runners, size, harness, config = {}, exists }) {
   const r = resolveSize(size);
   const base = { mode, plan: runners, size: r.size, sizeAssumed: r.assumed };
   if (!runners.egm) return base;
   const m = modelsFor(r.size);
+  // 교차 모델: EGM 페르소나(코드 리뷰어) 중 1명만 codex·agy 로 돌릴 수 있다. 계획 단계에서 CLI 가 없으면 claude 로 내린다.
+  const names = EGM_PERSONAS.map((f) => path.basename(f, ".md"));
+  const { backends, fallbacks } = planBackends(config, names, exists);
   return {
     ...base,
     ...(harness === "codex" ? { reviewerRunner: "claude-cli" } : {}),
     egmPersonas: EGM_PERSONAS,
+    egmBackends: backends,
+    crossRunner: CROSS_RUNNER,
+    ...(fallbacks.length ? { crossFallbacks: fallbacks } : {}),
     securityRefuter: SECURITY_REFUTER_PERSONA,
     egmModel: m.reviewer,
     refuterModel: m.refuter,
@@ -241,6 +251,6 @@ if (process.argv[1] && /review\.mjs$/.test(process.argv[1])) {
   const h = process.argv.indexOf("--harness");
   process.stdout.write(JSON.stringify(reviewOutput({
     mode: cfg.secondOpinion, runners, size: i > -1 ? process.argv[i + 1] : undefined,
-    harness: h > -1 ? process.argv[h + 1] : undefined,
+    harness: h > -1 ? process.argv[h + 1] : undefined, config: cfg,
   })) + "\n");
 }
