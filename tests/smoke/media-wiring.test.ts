@@ -30,7 +30,7 @@ describe("생성형 미디어 배선", () => {
     expect(fs.readFileSync(VIDEO, "utf8")).toMatch(/MUAPI_API_KEY/);
   });
   it("코어 스킬 이름이 다섯 플러그인에서 겹치지 않는다", () => {
-    const P = ["nereus", "nereus-game", "nereus-ads", "nereus-l10n", "nereus-3d"];
+    const P = ["nereus", "nereus-game", "nereus-ads", "nereus-l10n", "nereus-3d", "nereus-rea"];
     const all = P.flatMap((p) => (fs.existsSync(`plugins/${p}/skills`) ? fs.readdirSync(`plugins/${p}/skills`) : []));
     expect(all.filter((n, i) => all.indexOf(n) !== i)).toEqual([]);
   });

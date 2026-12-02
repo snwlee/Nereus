@@ -44,6 +44,20 @@
 3. **요청 간격 10초.** robots.txt 가 AI 봇(ClaudeBot 포함)을 허용하되 `Crawl-delay: 10` 을 건다.
    여러 페이지를 볼 때는 사이에 10초를 둔다.
 
+## DESIGN.md 모음 — 실제 제품의 디자인 규칙을 글로 읽을 때
+
+[`VoltAgent/awesome-design-md`](https://github.com/VoltAgent/awesome-design-md) (MIT, 2026-12-02 확인,
+84개). Stripe·Linear·Vercel·Notion 같은 실제 사이트에서 팔레트·타입 스케일·간격·컴포넌트 규칙을
+뽑아 `design-md/<브랜드>/DESIGN.md` 로 정리했다. impeccable 이 쓰는 DESIGN.md 와 같은 형식이다.
+
+- **방향 브리프(1단계)의 "레퍼런스" 칸을 글로 채울 때** 연다. "Stripe 같은 느낌" 대신 그 문서의
+  규칙(예: 타입 스케일 비율, 그림자 단계)을 인용하면 비평가가 대조할 수 있다.
+- 필요한 한 개만 받는다: `https://raw.githubusercontent.com/VoltAgent/awesome-design-md/main/design-md/<브랜드>/DESIGN.md`.
+  전체 clone 은 2.4MB 라 필요 없다.
+- **그대로 프로젝트에 넣지 않는다.** 이건 남의 브랜드 정체성이다. 로고·고유 서체·시그니처 색을 옮기면
+  그 회사를 흉내 낸 화면이 된다. 규칙의 **구조**(단계 수, 비율, 대비 원칙)만 빌리고 값은 우리 것으로 바꾼다.
+- 저장소 README 의 유료 "DESIGN.md 요청" 서비스는 쓰지 않는다.
+
 ## 주의
 
 - **돈으로 들어온 항목이 섞여 있다.** 등록에 심사비($9, 빠른 등록 $29)가 있고 스폰서 항목과

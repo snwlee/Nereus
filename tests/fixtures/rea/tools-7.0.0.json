@@ -1,0 +1,2502 @@
+{
+ "source": "rea-agents@7.0.0 `rea mcp` tools/list, Node 22.23.5 in python:3.12-slim (--network none)",
+ "observedAt": "2026-12-02",
+ "server": {
+  "name": "rea",
+  "version": "7.0.0"
+ },
+ "tools": [
+  {
+   "name": "annotate_native_function",
+   "keys": [
+    "comment",
+    "inline_comment",
+    "name",
+    "parenthesis_max_depth",
+    "procedure",
+    "signature",
+    "signature_max_utf16"
+   ]
+  },
+  {
+   "name": "define_native_data_types",
+   "keys": [
+    "declarations",
+    "declarations_max_utf16"
+   ]
+  },
+  {
+   "name": "inspect_native_load_image",
+   "keys": [
+    "detail"
+   ]
+  },
+  {
+   "name": "inspect_native_data_type",
+   "keys": [
+    "address",
+    "document",
+    "type"
+   ]
+  },
+  {
+   "name": "inspect_native_instruction",
+   "keys": [
+    "address",
+    "document"
+   ]
+  },
+  {
+   "name": "resolve_native_call_targets",
+   "keys": [
+    "address",
+    "document"
+   ]
+  },
+  {
+   "name": "address_name",
+   "keys": [
+    "address",
+    "document"
+   ]
+  },
+  {
+   "name": "comment",
+   "keys": [
+    "address",
+    "document"
+   ]
+  },
+  {
+   "name": "current_address",
+   "keys": [
+    "document"
+   ]
+  },
+  {
+   "name": "current_procedure",
+   "keys": [
+    "document"
+   ]
+  },
+  {
+   "name": "current_document",
+   "keys": []
+  },
+  {
+   "name": "goto_address",
+   "keys": [
+    "address",
+    "document"
+   ]
+  },
+  {
+   "name": "inline_comment",
+   "keys": [
+    "address",
+    "document"
+   ]
+  },
+  {
+   "name": "list_bookmarks",
+   "keys": [
+    "document"
+   ]
+  },
+  {
+   "name": "list_documents",
+   "keys": []
+  },
+  {
+   "name": "list_names",
+   "keys": [
+    "address",
+    "detail",
+    "document"
+   ]
+  },
+  {
+   "name": "list_procedures",
+   "keys": [
+    "detail",
+    "document"
+   ]
+  },
+  {
+   "name": "list_segments",
+   "keys": [
+    "document"
+   ]
+  },
+  {
+   "name": "list_strings",
+   "keys": [
+    "address",
+    "detail",
+    "document"
+   ]
+  },
+  {
+   "name": "next_address",
+   "keys": [
+    "address",
+    "document"
+   ]
+  },
+  {
+   "name": "prev_address",
+   "keys": [
+    "address",
+    "document"
+   ]
+  },
+  {
+   "name": "procedure_address",
+   "keys": [
+    "detail",
+    "document",
+    "procedure"
+   ]
+  },
+  {
+   "name": "procedure_assembly",
+   "keys": [
+    "document",
+    "procedure"
+   ]
+  },
+  {
+   "name": "procedure_callees",
+   "keys": [
+    "detail",
+    "document",
+    "procedure"
+   ]
+  },
+  {
+   "name": "procedure_callers",
+   "keys": [
+    "detail",
+    "document",
+    "procedure"
+   ]
+  },
+  {
+   "name": "procedure_info",
+   "keys": [
+    "document",
+    "procedure"
+   ]
+  },
+  {
+   "name": "read_function_instructions",
+   "keys": [
+    "document",
+    "procedure"
+   ]
+  },
+  {
+   "name": "search_bytes",
+   "keys": [
+    "cursor",
+    "document",
+    "end",
+    "limit",
+    "mask",
+    "pattern",
+    "start"
+   ]
+  },
+  {
+   "name": "read_bytes",
+   "keys": [
+    "address",
+    "document",
+    "length"
+   ]
+  },
+  {
+   "name": "address_to_file_offset",
+   "keys": [
+    "address",
+    "document"
+   ]
+  },
+  {
+   "name": "procedure_references",
+   "keys": [
+    "detail",
+    "direction",
+    "document",
+    "procedure"
+   ]
+  },
+  {
+   "name": "procedure_pseudo_code",
+   "keys": [
+    "analysis",
+    "detail",
+    "document",
+    "procedure"
+   ]
+  },
+  {
+   "name": "resolve_containing_procedure",
+   "keys": [
+    "address",
+    "detail",
+    "document"
+   ]
+  },
+  {
+   "name": "search_procedures",
+   "keys": [
+    "case_sensitive",
+    "detail",
+    "document",
+    "mode",
+    "pattern"
+   ]
+  },
+  {
+   "name": "search_strings",
+   "keys": [
+    "case_sensitive",
+    "detail",
+    "document",
+    "mode",
+    "pattern"
+   ]
+  },
+  {
+   "name": "set_address_name",
+   "keys": [
+    "address",
+    "document",
+    "name"
+   ]
+  },
+  {
+   "name": "set_addresses_names",
+   "keys": [
+    "document",
+    "names"
+   ]
+  },
+  {
+   "name": "set_bookmark",
+   "keys": [
+    "address",
+    "document",
+    "name"
+   ]
+  },
+  {
+   "name": "set_comment",
+   "keys": [
+    "address",
+    "comment",
+    "document"
+   ]
+  },
+  {
+   "name": "set_inline_comment",
+   "keys": [
+    "address",
+    "comment",
+    "document"
+   ]
+  },
+  {
+   "name": "unset_bookmark",
+   "keys": [
+    "address",
+    "document"
+   ]
+  },
+  {
+   "name": "xrefs",
+   "keys": [
+    "address",
+    "detail",
+    "document"
+   ]
+  },
+  {
+   "name": "inspect_native_dispatch_metadata",
+   "keys": [
+    "max_input_bytes",
+    "max_records",
+    "objc_class_import_addresses",
+    "objc_class_import_addresses_complete"
+   ]
+  },
+  {
+   "name": "get_objc_classes",
+   "keys": [
+    "pattern"
+   ]
+  },
+  {
+   "name": "get_objc_protocols",
+   "keys": []
+  },
+  {
+   "name": "batch_decompile",
+   "keys": [
+    "addresses",
+    "detail"
+   ]
+  },
+  {
+   "name": "decompile_all",
+   "keys": [
+    "address_end",
+    "address_start",
+    "layout",
+    "limit",
+    "name",
+    "namespace",
+    "output_directory",
+    "resume",
+    "retry_failed"
+   ]
+  },
+  {
+   "name": "get_call_graph",
+   "keys": [
+    "address",
+    "detail",
+    "direction",
+    "max_depth",
+    "max_nodes"
+   ]
+  },
+  {
+   "name": "analyze_swift_types",
+   "keys": [
+    "category",
+    "pattern"
+   ]
+  },
+  {
+   "name": "find_xrefs_to_name",
+   "keys": [
+    "limit",
+    "name",
+    "offset"
+   ]
+  },
+  {
+   "name": "binary_overview",
+   "keys": []
+  },
+  {
+   "name": "analyze_function",
+   "keys": [
+    "detail",
+    "procedure"
+   ]
+  },
+  {
+   "name": "inspect_native_api",
+   "keys": [
+    "procedure"
+   ]
+  },
+  {
+   "name": "trace_feature",
+   "keys": [
+    "case_sensitive",
+    "detail",
+    "query"
+   ]
+  },
+  {
+   "name": "trace_call_path",
+   "keys": [
+    "direction",
+    "goal",
+    "max_depth",
+    "max_nodes",
+    "start"
+   ]
+  },
+  {
+   "name": "trace_native_ui_action",
+   "keys": [
+    "action",
+    "max_depth",
+    "max_edges",
+    "max_nodes"
+   ]
+  },
+  {
+   "name": "trace_native_values",
+   "keys": [
+    "limit",
+    "max_call_sites",
+    "max_depth",
+    "max_edges",
+    "max_functions",
+    "max_nodes",
+    "offset",
+    "procedure"
+   ]
+  },
+  {
+   "name": "observe_native_ui",
+   "keys": [
+    "accessibility",
+    "max_nodes",
+    "native_ui_deadline_ms",
+    "pid",
+    "screenshot",
+    "window_id"
+   ]
+  },
+  {
+   "name": "capture_native_ui_scenario",
+   "keys": [
+    "accessibility",
+    "max_nodes",
+    "native_ui_deadline_ms",
+    "pid",
+    "screenshot",
+    "steps",
+    "window_id"
+   ]
+  },
+  {
+   "name": "observe_native_calls",
+   "keys": [
+    "argument_registers",
+    "arguments",
+    "backtrace_frames",
+    "breakpoints",
+    "capture_limits",
+    "duration_ms",
+    "environment",
+    "max_events",
+    "working_directory"
+   ]
+  },
+  {
+   "name": "inspect_macho",
+   "keys": [
+    "detail",
+    "native_command_timeout_ms"
+   ]
+  },
+  {
+   "name": "inspect_signature",
+   "keys": [
+    "native_command_timeout_ms"
+   ]
+  },
+  {
+   "name": "inspect_plist",
+   "keys": [
+    "native_command_timeout_ms",
+    "path"
+   ]
+  },
+  {
+   "name": "list_architectures",
+   "keys": [
+    "native_command_timeout_ms"
+   ]
+  },
+  {
+   "name": "demangle_swift",
+   "keys": [
+    "native_command_timeout_ms",
+    "symbols"
+   ]
+  },
+  {
+   "name": "inspect_with_objdump",
+   "keys": [
+    "command_timeout_ms",
+    "detail",
+    "follow_debug_links",
+    "max_output_bytes",
+    "operation",
+    "path",
+    "symbol"
+   ]
+  },
+  {
+   "name": "execute_rizin_command",
+   "keys": [
+    "asm_arch",
+    "asm_bits",
+    "asm_cpu",
+    "base_address",
+    "command",
+    "command_timeout_ms",
+    "max_output_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "list_cutter_sessions",
+   "keys": []
+  },
+  {
+   "name": "cutter_command",
+   "keys": [
+    "command",
+    "expected_generation",
+    "json",
+    "session_id"
+   ]
+  },
+  {
+   "name": "start_gdb_session",
+   "keys": [
+    "executable",
+    "inferior_tty"
+   ]
+  },
+  {
+   "name": "gdb_console",
+   "keys": [
+    "command",
+    "detail",
+    "session_id"
+   ]
+  },
+  {
+   "name": "gdb_session_status",
+   "keys": [
+    "session_id"
+   ]
+  },
+  {
+   "name": "close_gdb_session",
+   "keys": [
+    "session_id"
+   ]
+  },
+  {
+   "name": "start_rizin_debug_session",
+   "keys": [
+    "backend",
+    "inferior_tty",
+    "path"
+   ]
+  },
+  {
+   "name": "rizin_debug_command",
+   "keys": [
+    "command",
+    "session_id"
+   ]
+  },
+  {
+   "name": "rizin_debug_session_status",
+   "keys": [
+    "session_id"
+   ]
+  },
+  {
+   "name": "close_rizin_debug_session",
+   "keys": [
+    "session_id"
+   ]
+  },
+  {
+   "name": "inspect_devicetree",
+   "keys": [
+    "detail",
+    "max_decoded_bytes",
+    "max_depth",
+    "max_file_bytes",
+    "max_nodes",
+    "max_properties",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_pe_load_config",
+   "keys": [
+    "max_callbacks",
+    "max_file_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_pe_overlay",
+   "keys": [
+    "max_file_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_binary_hardening",
+   "keys": [
+    "max_file_bytes",
+    "max_structure_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_native_initializers",
+   "keys": [
+    "architecture",
+    "limit",
+    "max_file_bytes",
+    "max_structure_bytes",
+    "offset",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_elf_notes",
+   "keys": [
+    "max_entries",
+    "max_file_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_dwarf_units",
+   "keys": [
+    "architecture",
+    "limit",
+    "max_decompressed_bytes",
+    "max_file_bytes",
+    "max_structure_bytes",
+    "offset",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_elf_debug_link",
+   "keys": [
+    "candidate_path",
+    "max_entries",
+    "max_file_bytes",
+    "max_structure_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_elf_unwind_ranges",
+   "keys": [
+    "limit",
+    "max_file_bytes",
+    "max_ranges",
+    "max_structure_bytes",
+    "offset",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_pe_unwind_ranges",
+   "keys": [
+    "kind",
+    "limit",
+    "max_entries",
+    "max_file_bytes",
+    "offset",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_macho_function_starts",
+   "keys": [
+    "architecture",
+    "kind",
+    "limit",
+    "max_entries",
+    "max_file_bytes",
+    "max_structure_bytes",
+    "offset",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_apple_ips",
+   "keys": [
+    "join_path",
+    "max_file_bytes",
+    "max_frames",
+    "max_images",
+    "max_integer_text_bytes",
+    "max_join_bytes",
+    "max_registers",
+    "max_threads",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_kernel_module",
+   "keys": [
+    "max_entries",
+    "max_file_bytes",
+    "max_modinfo_key_bytes",
+    "max_modinfo_value_bytes",
+    "max_structure_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_elf_dependencies",
+   "keys": [
+    "detail",
+    "max_file_bytes",
+    "max_imports",
+    "max_needed",
+    "max_versions",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_kernel_build_config",
+   "keys": [
+    "limit",
+    "max_config_bytes",
+    "max_entries",
+    "max_file_bytes",
+    "max_payload_bytes",
+    "name",
+    "offset",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_byte_entropy",
+   "keys": [
+    "block_size",
+    "detail",
+    "length",
+    "offset",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_pe_certificates",
+   "keys": [
+    "max_entries",
+    "max_file_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_pe_imports",
+   "keys": [
+    "max_dlls",
+    "max_file_bytes",
+    "max_functions",
+    "max_text_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_windows_shortcut",
+   "keys": [
+    "max_extra_data_blocks",
+    "max_file_bytes",
+    "max_id_list_items",
+    "max_string_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_pe_resources",
+   "keys": [
+    "max_entries",
+    "max_file_bytes",
+    "max_metadata_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_native_exports",
+   "keys": [
+    "detail",
+    "max_entries",
+    "max_file_bytes",
+    "max_structure_bytes",
+    "max_text_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_binary_layout",
+   "keys": [
+    "detail",
+    "path",
+    "producer_limits",
+    "pwntools_timeout_ms"
+   ]
+  },
+  {
+   "name": "inspect_recorded_crash",
+   "keys": [
+    "include_debugger_context",
+    "path",
+    "producer_limits",
+    "pwntools_timeout_ms"
+   ]
+  },
+  {
+   "name": "inspect_esp_nvs",
+   "keys": [
+    "detail",
+    "max_decoded_bytes",
+    "max_entries",
+    "max_file_bytes",
+    "partition_bytes",
+    "partition_offset",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_firmware_vector_table",
+   "keys": [
+    "architecture",
+    "base_address",
+    "detail",
+    "max_entries",
+    "max_file_bytes",
+    "max_svd_expanded_chars",
+    "max_svd_xml_nodes",
+    "path",
+    "svd_xml",
+    "vector_table_offset"
+   ]
+  },
+  {
+   "name": "audit_release_exposure",
+   "keys": [
+    "max_file_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_labview_artifact",
+   "keys": [
+    "detail",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_artifact",
+   "keys": [
+    "artifact_limits",
+    "detail",
+    "integrity_policy",
+    "path"
+   ]
+  },
+  {
+   "name": "extract_artifact",
+   "keys": [
+    "artifact_limits",
+    "detail",
+    "integrity_policy",
+    "occurrence_ids",
+    "output_root"
+   ]
+  },
+  {
+   "name": "decode_interface_builder",
+   "keys": [
+    "detail",
+    "max_connections",
+    "max_documents",
+    "max_objects"
+   ]
+  },
+  {
+   "name": "inspect_keyed_archive",
+   "keys": [
+    "limit",
+    "offset",
+    "path",
+    "root"
+   ]
+  },
+  {
+   "name": "inspect_asset_catalog",
+   "keys": [
+    "limit",
+    "offset",
+    "producer_limits"
+   ]
+  },
+  {
+   "name": "trace_dylib_resolution",
+   "keys": [
+    "architecture",
+    "roots"
+   ]
+  },
+  {
+   "name": "inspect_desktop_application",
+   "keys": [
+    "detail",
+    "max_entries",
+    "max_probe_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_evm_interface",
+   "keys": [
+    "detail",
+    "encoding",
+    "path",
+    "producer_limits",
+    "timeout_ms"
+   ]
+  },
+  {
+   "name": "inspect_go_binary",
+   "keys": [
+    "architecture",
+    "detail",
+    "include_string_literals",
+    "max_build_info_bytes",
+    "max_header_search_bytes",
+    "max_input_bytes",
+    "max_report_bytes",
+    "max_string_bytes",
+    "max_string_candidates",
+    "max_string_header_scan_bytes",
+    "max_string_literal_bytes",
+    "max_string_literals",
+    "max_structure_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_il2cpp_metadata",
+   "keys": [
+    "binary_architecture",
+    "binary_path",
+    "detail",
+    "generic_instances",
+    "max_native_index_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_model_artifact",
+   "keys": [
+    "detail",
+    "hash",
+    "path",
+    "view"
+   ]
+  },
+  {
+   "name": "inspect_gpu_code_objects",
+   "keys": [
+    "analysis",
+    "detail",
+    "expected_sha256",
+    "max_metadata_bytes",
+    "max_object_bytes",
+    "max_parser_entries",
+    "max_parser_visits",
+    "max_report_bytes",
+    "max_structure_bytes",
+    "max_token_bytes",
+    "max_work_bytes",
+    "object_ids",
+    "path",
+    "targets",
+    "view"
+   ]
+  },
+  {
+   "name": "inspect_rust_binary",
+   "keys": [
+    "architecture",
+    "detail",
+    "max_compressed_dependency_bytes",
+    "max_dependency_inflate_ratio",
+    "max_inflated_dependency_bytes",
+    "max_rustc_hashes",
+    "max_structure_bytes",
+    "max_wasm_sections",
+    "path",
+    "producer_limits",
+    "view"
+   ]
+  },
+  {
+   "name": "inspect_python_pyc",
+   "keys": [
+    "detail",
+    "max_depth",
+    "max_file_bytes",
+    "max_objects",
+    "max_string_bytes",
+    "path",
+    "view"
+   ]
+  },
+  {
+   "name": "inspect_deb_package",
+   "keys": [
+    "max_ar_members",
+    "max_control_bytes",
+    "max_control_entries",
+    "max_data_bytes",
+    "max_data_entries",
+    "max_file_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_nuget_nupkg",
+   "keys": [
+    "detail",
+    "max_entries",
+    "max_file_bytes",
+    "max_nuspec_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_vsix_package",
+   "keys": [
+    "detail",
+    "max_entries",
+    "max_file_bytes",
+    "max_manifest_bytes",
+    "max_member_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_oci_image_layout",
+   "keys": [
+    "detail",
+    "include_env_values",
+    "max_blob_bytes",
+    "max_config_bytes",
+    "max_descriptor_bytes",
+    "max_descriptors",
+    "max_entries",
+    "max_index_depth",
+    "max_json_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_yara_matches",
+   "keys": [
+    "command_timeout_ms",
+    "fast_scan",
+    "max_file_bytes",
+    "max_matches",
+    "max_output_bytes",
+    "path",
+    "rule_paths"
+   ]
+  },
+  {
+   "name": "inspect_erlang_beam",
+   "keys": [
+    "detail",
+    "max_atoms",
+    "max_chunks",
+    "max_file_bytes",
+    "max_table_rows",
+    "path",
+    "view"
+   ]
+  },
+  {
+   "name": "inspect_v8_code_cache",
+   "keys": [
+    "max_file_bytes",
+    "max_strings",
+    "min_string_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_maven_gradle_metadata",
+   "keys": [
+    "max_file_bytes",
+    "path",
+    "report_limits"
+   ]
+  },
+  {
+   "name": "inspect_wasm_artifact",
+   "keys": [
+    "candidate_paths",
+    "command_timeout_ms",
+    "detail",
+    "glue_paths",
+    "max_artifact_paths",
+    "max_input_bytes",
+    "max_interface_bytes",
+    "max_output_bytes",
+    "max_tool_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "compare_wasm_interfaces",
+   "keys": [
+    "left",
+    "max_interface_bytes",
+    "right",
+    "scope"
+   ]
+  },
+  {
+   "name": "inspect_apk_signature",
+   "keys": [
+    "detail",
+    "path",
+    "view"
+   ]
+  },
+  {
+   "name": "inspect_sqlite_database",
+   "keys": [
+    "columns",
+    "path",
+    "producer_limits",
+    "row_limit",
+    "row_offset",
+    "schema_scope",
+    "table",
+    "worker_timeout_ms"
+   ]
+  },
+  {
+   "name": "inspect_packet_fields",
+   "keys": [
+    "kind",
+    "limit",
+    "offset",
+    "producer_limits",
+    "protocol",
+    "query"
+   ]
+  },
+  {
+   "name": "inspect_packet_capture",
+   "keys": [
+    "decode_as",
+    "display_filter",
+    "fields",
+    "match_limit",
+    "match_offset",
+    "packet_limit",
+    "path",
+    "producer_limits",
+    "two_pass"
+   ]
+  },
+  {
+   "name": "inspect_signal_decoders",
+   "keys": [
+    "decoder",
+    "limit",
+    "offset",
+    "producer_limits",
+    "query"
+   ]
+  },
+  {
+   "name": "decode_signal_recording",
+   "keys": [
+    "annotations",
+    "decoders",
+    "input_format",
+    "line_limit",
+    "line_offset",
+    "path",
+    "producer_limits"
+   ]
+  },
+  {
+   "name": "inspect_managed_artifact",
+   "keys": [
+    "detail",
+    "max_metadata_representation_bytes",
+    "max_snapshot_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_managed_members",
+   "keys": [
+    "detail",
+    "max_metadata_representation_bytes",
+    "max_snapshot_bytes",
+    "path",
+    "type_names"
+   ]
+  },
+  {
+   "name": "inspect_managed_native_boundaries",
+   "keys": [
+    "max_metadata_representation_bytes",
+    "max_snapshot_bytes",
+    "path"
+   ]
+  },
+  {
+   "name": "compare_managed_members",
+   "keys": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "name": "verify_managed_native_boundaries",
+   "keys": [
+    "managed_boundaries",
+    "native_observations"
+   ]
+  },
+  {
+   "name": "import_managed_reconstruction",
+   "keys": [
+    "decompiler",
+    "methods",
+    "notes",
+    "static_members"
+   ]
+  },
+  {
+   "name": "project_managed_application_graph",
+   "keys": [
+    "managed_artifact",
+    "managed_members",
+    "managed_native_boundaries"
+   ]
+  },
+  {
+   "name": "inspect_firmware_regions",
+   "keys": [
+    "analysis_timeout_ms",
+    "path"
+   ]
+  },
+  {
+   "name": "extract_firmware",
+   "keys": [
+    "analysis_timeout_ms",
+    "max_depth",
+    "max_output_bytes",
+    "max_output_files",
+    "output_directory",
+    "path",
+    "publication_timeout_ms",
+    "range"
+   ]
+  },
+  {
+   "name": "inspect_uefi_firmware",
+   "keys": [
+    "detail",
+    "max_depth",
+    "max_files",
+    "max_volumes",
+    "path",
+    "view"
+   ]
+  },
+  {
+   "name": "extract_uefi_firmware",
+   "keys": [
+    "detail",
+    "include_compressed",
+    "max_depth",
+    "max_files",
+    "max_output_bytes",
+    "max_output_files",
+    "max_volumes",
+    "output_directory",
+    "path",
+    "target",
+    "view"
+   ]
+  },
+  {
+   "name": "inspect_uefi_nvram",
+   "keys": [
+    "max_depth",
+    "max_stores",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_android_jni_bindings",
+   "keys": [
+    "abis",
+    "class_name",
+    "descriptors",
+    "detail",
+    "library_paths",
+    "method_names",
+    "path",
+    "view"
+   ]
+  },
+  {
+   "name": "inspect_android_package",
+   "keys": [
+    "detail",
+    "path",
+    "view"
+   ]
+  },
+  {
+   "name": "search_android_classes",
+   "keys": [
+    "limit",
+    "offset",
+    "path",
+    "query"
+   ]
+  },
+  {
+   "name": "inspect_android_class",
+   "keys": [
+    "class_name",
+    "detail",
+    "mapping_path",
+    "path",
+    "view"
+   ]
+  },
+  {
+   "name": "inspect_android_method",
+   "keys": [
+    "class_name",
+    "detail",
+    "mapping_path",
+    "method_name",
+    "overload_index",
+    "path"
+   ]
+  },
+  {
+   "name": "trace_android_references",
+   "keys": [
+    "class_name",
+    "detail",
+    "method_name",
+    "overload_index",
+    "path",
+    "view"
+   ]
+  },
+  {
+   "name": "inspect_pcap_client",
+   "keys": []
+  },
+  {
+   "name": "inspect_pcap_capture",
+   "keys": [
+    "detail",
+    "path",
+    "producer_limits"
+   ]
+  },
+  {
+   "name": "identify_flutter_build",
+   "keys": [
+    "apk_limits",
+    "path"
+   ]
+  },
+  {
+   "name": "inspect_dart_aot",
+   "keys": [
+    "abi",
+    "apk_limits",
+    "detail",
+    "path",
+    "pool_policy"
+   ]
+  },
+  {
+   "name": "list_frida_devices",
+   "keys": [
+    "remote"
+   ]
+  },
+  {
+   "name": "list_frida_processes",
+   "keys": [
+    "device_id",
+    "limit",
+    "offset",
+    "remote"
+   ]
+  },
+  {
+   "name": "start_frida_session",
+   "keys": [
+    "argv",
+    "capture_limits",
+    "device_id",
+    "mode",
+    "pid",
+    "program",
+    "remote"
+   ]
+  },
+  {
+   "name": "load_frida_script",
+   "keys": [
+    "path",
+    "session_id",
+    "source",
+    "source_kind"
+   ]
+  },
+  {
+   "name": "resume_frida_session",
+   "keys": [
+    "session_id"
+   ]
+  },
+  {
+   "name": "unload_frida_script",
+   "keys": [
+    "script_id",
+    "session_id"
+   ]
+  },
+  {
+   "name": "frida_session_status",
+   "keys": [
+    "detail",
+    "session_id"
+   ]
+  },
+  {
+   "name": "close_frida_session",
+   "keys": [
+    "session_id"
+   ]
+  },
+  {
+   "name": "instrument_with_frida",
+   "keys": [
+    "argv",
+    "capture_limits",
+    "device_id",
+    "duration_ms",
+    "mode",
+    "path",
+    "pid",
+    "program",
+    "remote",
+    "source",
+    "source_kind"
+   ]
+  },
+  {
+   "name": "inspect_apktool_client",
+   "keys": []
+  },
+  {
+   "name": "decode_android_resources",
+   "keys": [
+    "decode_timeout_ms",
+    "detail",
+    "include_strings",
+    "locale",
+    "locales",
+    "max_string_table_bytes",
+    "max_total_string_table_bytes",
+    "max_total_strings",
+    "path",
+    "producer_limits",
+    "string_limit",
+    "string_offset",
+    "string_tables_only",
+    "view"
+   ]
+  },
+  {
+   "name": "inspect_jeb_client",
+   "keys": []
+  },
+  {
+   "name": "open_jeb_project",
+   "keys": [
+    "path"
+   ]
+  },
+  {
+   "name": "list_jeb_units",
+   "keys": [
+    "count",
+    "filter",
+    "index",
+    "parent_unit_path"
+   ]
+  },
+  {
+   "name": "decompile_jeb_item",
+   "keys": [
+    "item_address",
+    "item_kind",
+    "unit_path"
+   ]
+  },
+  {
+   "name": "inspect_adb_client",
+   "keys": []
+  },
+  {
+   "name": "list_adb_devices",
+   "keys": []
+  },
+  {
+   "name": "inspect_adb_device",
+   "keys": [
+    "serial"
+   ]
+  },
+  {
+   "name": "list_adb_packages",
+   "keys": [
+    "limit",
+    "offset",
+    "scope",
+    "serial"
+   ]
+  },
+  {
+   "name": "pull_adb_package",
+   "keys": [
+    "output_directory",
+    "package",
+    "serial"
+   ]
+  },
+  {
+   "name": "read_adb_logcat",
+   "keys": [
+    "buffer",
+    "count",
+    "pid",
+    "serial"
+   ]
+  },
+  {
+   "name": "inspect_adb_package",
+   "keys": [
+    "package",
+    "serial"
+   ]
+  },
+  {
+   "name": "pull_adb_file",
+   "keys": [
+    "device_path",
+    "output_directory",
+    "serial"
+   ]
+  },
+  {
+   "name": "push_adb_file",
+   "keys": [
+    "device_path",
+    "local_path",
+    "overwrite",
+    "serial"
+   ]
+  },
+  {
+   "name": "capture_adb_screen",
+   "keys": [
+    "output_directory",
+    "serial"
+   ]
+  },
+  {
+   "name": "list_adb_processes",
+   "keys": [
+    "limit",
+    "offset",
+    "serial"
+   ]
+  },
+  {
+   "name": "list_adb_directory",
+   "keys": [
+    "device_path",
+    "limit",
+    "offset",
+    "serial"
+   ]
+  },
+  {
+   "name": "list_adb_features",
+   "keys": [
+    "limit",
+    "offset",
+    "serial"
+   ]
+  },
+  {
+   "name": "list_adb_services",
+   "keys": [
+    "limit",
+    "offset",
+    "serial"
+   ]
+  },
+  {
+   "name": "inspect_adb_display",
+   "keys": [
+    "serial"
+   ]
+  },
+  {
+   "name": "inspect_adb_window",
+   "keys": [
+    "serial"
+   ]
+  },
+  {
+   "name": "read_adb_setting",
+   "keys": [
+    "key",
+    "namespace",
+    "serial"
+   ]
+  },
+  {
+   "name": "collect_adb_bugreport",
+   "keys": [
+    "output_directory",
+    "serial"
+   ]
+  },
+  {
+   "name": "resolve_adb_packages",
+   "keys": [
+    "query",
+    "serial"
+   ]
+  },
+  {
+   "name": "install_adb_package",
+   "keys": [
+    "apk_path",
+    "replace",
+    "serial"
+   ]
+  },
+  {
+   "name": "uninstall_adb_package",
+   "keys": [
+    "package",
+    "serial"
+   ]
+  },
+  {
+   "name": "start_adb_app",
+   "keys": [
+    "package",
+    "serial"
+   ]
+  },
+  {
+   "name": "start_adb_activity",
+   "keys": [
+    "action",
+    "component",
+    "data_uri",
+    "extras",
+    "serial"
+   ]
+  },
+  {
+   "name": "stop_adb_app",
+   "keys": [
+    "package",
+    "serial"
+   ]
+  },
+  {
+   "name": "list_browser_targets",
+   "keys": [
+    "allowed_origins",
+    "cdp_endpoint",
+    "discovery_timeout_ms"
+   ]
+  },
+  {
+   "name": "inspect_web_page",
+   "keys": [
+    "allowed_origins",
+    "cdp_endpoint",
+    "command_timeout_ms",
+    "detail",
+    "discovery_timeout_ms",
+    "include_accessibility_text",
+    "include_console_text",
+    "include_json_body_shapes",
+    "include_script_sources",
+    "include_storage_fingerprints",
+    "include_storage_keys",
+    "include_websocket_shapes",
+    "observation_ms",
+    "target_id"
+   ]
+  },
+  {
+   "name": "analyze_web_bundle",
+   "keys": [
+    "allowed_origins",
+    "analysis_timeout_ms",
+    "cdp_endpoint",
+    "command_timeout_ms",
+    "detail",
+    "discovery_timeout_ms",
+    "fetch_source_maps",
+    "include_accessibility_text",
+    "include_console_text",
+    "include_json_body_shapes",
+    "include_script_sources",
+    "include_storage_fingerprints",
+    "include_storage_keys",
+    "include_websocket_shapes",
+    "max_heap_mb",
+    "observation_ms",
+    "semantic_precision",
+    "source_map_fetch_timeout_ms",
+    "source_map_limits",
+    "target_id",
+    "total_analysis_timeout_ms",
+    "view"
+   ]
+  },
+  {
+   "name": "observe_web_session",
+   "keys": [
+    "allowed_origins",
+    "cdp_endpoint",
+    "command_timeout_ms",
+    "discovery_timeout_ms",
+    "observation_ms",
+    "target_id",
+    "timeline_retained_bytes"
+   ]
+  },
+  {
+   "name": "discover_webmcp_tools",
+   "keys": [
+    "allowed_origins",
+    "cdp_endpoint",
+    "command_timeout_ms",
+    "discovery_timeout_ms",
+    "observation_ms",
+    "target_id"
+   ]
+  },
+  {
+   "name": "compare_web_captures",
+   "keys": [
+    "after",
+    "after_scenario",
+    "before",
+    "before_scenario",
+    "normalization"
+   ]
+  },
+  {
+   "name": "capture_web_screenshot",
+   "keys": [
+    "allowed_origins",
+    "cdp_endpoint",
+    "command_timeout_ms",
+    "discovery_timeout_ms",
+    "target_id"
+   ]
+  },
+  {
+   "name": "compare_web_screenshots",
+   "keys": [
+    "after",
+    "before",
+    "channel_threshold"
+   ]
+  },
+  {
+   "name": "capture_browser_scenario",
+   "keys": [
+    "actions",
+    "browser",
+    "capture",
+    "command_timeout_ms",
+    "detail",
+    "environment",
+    "secrets",
+    "start_url",
+    "storage"
+   ]
+  },
+  {
+   "name": "observe_web_execution",
+   "keys": [
+    "allowed_origins",
+    "cdp_endpoint",
+    "command_timeout_ms",
+    "detail",
+    "observation_ms",
+    "target_id"
+   ]
+  },
+  {
+   "name": "inspect_web_event_listeners",
+   "keys": [
+    "allowed_origins",
+    "cdp_endpoint",
+    "command_timeout_ms",
+    "selector",
+    "target_id"
+   ]
+  },
+  {
+   "name": "inspect_web_network_capture",
+   "keys": [
+    "capture_path",
+    "capture_timeout_ms",
+    "detail",
+    "format",
+    "max_input_bytes",
+    "max_nesting_depth",
+    "max_reply_bytes",
+    "protobuf",
+    "record_ordinals",
+    "sensitive_values"
+   ]
+  },
+  {
+   "name": "list_electron_targets",
+   "keys": [
+    "cdp_endpoint"
+   ]
+  },
+  {
+   "name": "inspect_electron_page",
+   "keys": [
+    "cdp_endpoint",
+    "command_timeout_ms",
+    "include_script_sources",
+    "observation_ms",
+    "target_id"
+   ]
+  },
+  {
+   "name": "analyze_javascript_application",
+   "keys": [
+    "analysis_timeout_ms",
+    "detail",
+    "format",
+    "input_path",
+    "integrity_policy",
+    "max_heap_mb",
+    "max_semantic_nodes",
+    "max_semantic_nodes_per_file",
+    "max_semantic_unknowns",
+    "max_semantic_unknowns_per_file",
+    "semantic_analysis",
+    "semantic_precision",
+    "source_paths",
+    "view"
+   ]
+  },
+  {
+   "name": "reconcile_javascript_runtime",
+   "keys": [
+    "runtime_observations",
+    "static_layers"
+   ]
+  },
+  {
+   "name": "capture_electron_scenario",
+   "keys": [
+    "actions",
+    "application_path",
+    "application_root",
+    "args",
+    "executable_path"
+   ]
+  },
+  {
+   "name": "inspect_electron_fuses",
+   "keys": [
+    "path"
+   ]
+  },
+  {
+   "name": "list_javascript_runtime_targets",
+   "keys": [
+    "inspector_endpoint"
+   ]
+  },
+  {
+   "name": "observe_javascript_runtime",
+   "keys": [
+    "inspector_endpoint",
+    "observation_ms",
+    "runtime_kind",
+    "target_id"
+   ]
+  },
+  {
+   "name": "inspect_analysis_settings",
+   "keys": [
+    "operation",
+    "provider",
+    "settings"
+   ]
+  },
+  {
+   "name": "update_analysis_settings",
+   "keys": [
+    "changes",
+    "expected_revision"
+   ]
+  },
+  {
+   "name": "inspect_analysis_view",
+   "keys": [
+    "source",
+    "view"
+   ]
+  },
+  {
+   "name": "inspect_api_contract",
+   "keys": [
+    "detail",
+    "format",
+    "max_file_bytes",
+    "operations_path",
+    "path",
+    "view"
+   ]
+  },
+  {
+   "name": "inspect_ntfs_journal",
+   "keys": [
+    "journal_path",
+    "max_file_bytes",
+    "max_rows",
+    "mft_path",
+    "mft_record_limit",
+    "mft_record_start",
+    "start_file_offset"
+   ]
+  },
+  {
+   "name": "inspect_playwright_trace",
+   "keys": [
+    "detail",
+    "path",
+    "trace_limits",
+    "view"
+   ]
+  },
+  {
+   "name": "search_guidance",
+   "keys": [
+    "cursor",
+    "limit",
+    "query"
+   ]
+  },
+  {
+   "name": "guided_workflows",
+   "keys": [
+    "action",
+    "arguments",
+    "workflow_id"
+   ]
+  },
+  {
+   "name": "read_guidance_section",
+   "keys": [
+    "locator"
+   ]
+  },
+  {
+   "name": "trace_application_feature",
+   "keys": [
+    "application",
+    "direction",
+    "native_observations",
+    "seed",
+    "semantic_page",
+    "view"
+   ]
+  },
+  {
+   "name": "trace_javascript_semantics",
+   "keys": [
+    "application",
+    "query"
+   ]
+  },
+  {
+   "name": "compare_application_versions",
+   "keys": [
+    "left",
+    "left_native_observations",
+    "right",
+    "right_native_observations"
+   ]
+  },
+  {
+   "name": "compare_static_and_observed_endpoints",
+   "keys": [
+    "application",
+    "capture",
+    "detail",
+    "origin",
+    "view"
+   ]
+  },
+  {
+   "name": "compare_source_to_bundle",
+   "keys": [
+    "application",
+    "reference",
+    "view"
+   ]
+  },
+  {
+   "name": "compare_javascript_export_shapes",
+   "keys": [
+    "left",
+    "left_export_name",
+    "left_module_path",
+    "right",
+    "right_export_name",
+    "right_module_path"
+   ]
+  },
+  {
+   "name": "build_reconstruction_obligation_ledger",
+   "keys": [
+    "evidence_bundle",
+    "manifest",
+    "reviewed_obligations"
+   ]
+  },
+  {
+   "name": "evaluate_reconstruction_coverage",
+   "keys": [
+    "boundary_id",
+    "coverage"
+   ]
+  },
+  {
+   "name": "project_android_application_graph",
+   "keys": [
+    "inventory_evidence"
+   ]
+  },
+  {
+   "name": "project_apple_application_graph",
+   "keys": [
+    "inventory_evidence"
+   ]
+  },
+  {
+   "name": "project_harmony_application_graph",
+   "keys": [
+    "inventory_evidence"
+   ]
+  },
+  {
+   "name": "trace_web_source_location",
+   "keys": [
+    "decode_timeout_ms",
+    "detail",
+    "generated_position",
+    "manifest_path",
+    "script_index",
+    "source_map",
+    "source_map_limits",
+    "view"
+   ]
+  },
+  {
+   "name": "trace_web_module_imports",
+   "keys": [
+    "import_map",
+    "importer_url",
+    "manifest_path",
+    "script_index"
+   ]
+  },
+  {
+   "name": "export_web_scripts",
+   "keys": [
+    "capture_path",
+    "output_directory"
+   ]
+  },
+  {
+   "name": "export_environment_bundle",
+   "keys": [
+    "dry_run",
+    "name",
+    "output_directory",
+    "package_tarball",
+    "source",
+    "template_rules"
+   ]
+  },
+  {
+   "name": "recover_javascript_sources",
+   "keys": [
+    "additional_paths",
+    "extraction_mode",
+    "output_directory",
+    "path",
+    "rewrite_level"
+   ]
+  },
+  {
+   "name": "start_build_computer",
+   "keys": [
+    "screenshot",
+    "source"
+   ]
+  },
+  {
+   "name": "act_on_build_computer",
+   "keys": [
+    "action",
+    "amount",
+    "button",
+    "computer_id",
+    "count",
+    "direction",
+    "duration_ms",
+    "format",
+    "frame_id",
+    "keys",
+    "modifiers",
+    "ms",
+    "norm_scale",
+    "path",
+    "quality",
+    "region",
+    "repeat",
+    "screenshot",
+    "secret",
+    "space",
+    "text",
+    "x",
+    "y"
+   ]
+  },
+  {
+   "name": "start_build_capture",
+   "keys": [
+    "arguments",
+    "computer_id",
+    "state_paths"
+   ]
+  },
+  {
+   "name": "mark_build_checkpoint",
+   "keys": [
+    "computer_id",
+    "name"
+   ]
+  },
+  {
+   "name": "stop_build_capture",
+   "keys": [
+    "computer_id"
+   ]
+  },
+  {
+   "name": "export_build_environment",
+   "keys": [
+    "computer_id",
+    "directory",
+    "name",
+    "seed_sign_in",
+    "tasks",
+    "withhold"
+   ]
+  },
+  {
+   "name": "check_build_task",
+   "keys": [
+    "computer_id",
+    "directory",
+    "stage",
+    "task"
+   ]
+  },
+  {
+   "name": "record_build_consent",
+   "keys": [
+    "computer_id",
+    "kind",
+    "subject",
+    "url",
+    "words"
+   ]
+  },
+  {
+   "name": "close_build_computer",
+   "keys": [
+    "computer_id"
+   ]
+  },
+  {
+   "name": "measure_build_task",
+   "keys": [
+    "agent",
+    "budget_usd",
+    "bundle",
+    "model",
+    "task"
+   ]
+  },
+  {
+   "name": "close_binary",
+   "keys": [
+    "overwrite",
+    "snapshot_path"
+   ]
+  },
+  {
+   "name": "reset_investigation",
+   "keys": [
+    "overwrite",
+    "save_path"
+   ]
+  },
+  {
+   "name": "binary_session",
+   "keys": [
+    "detail",
+    "expected_catalog_digest",
+    "expected_package_version",
+    "expected_server_path",
+    "refresh_candidates"
+   ]
+  },
+  {
+   "name": "open_binary",
+   "keys": [
+    "architecture",
+    "architecture_variant",
+    "base_address",
+    "entry_point",
+    "flash_offset",
+    "format",
+    "partition_table_offset",
+    "path",
+    "provider_id",
+    "snapshot_path",
+    "vector_table_address"
+   ]
+  },
+  {
+   "name": "open_bundle_resources",
+   "keys": [
+    "path"
+   ]
+  },
+  {
+   "name": "export_evidence_bundle",
+   "keys": [
+    "overwrite",
+    "path"
+   ]
+  },
+  {
+   "name": "import_evidence_bundle",
+   "keys": [
+    "path"
+   ]
+  },
+  {
+   "name": "capture_process_scenario",
+   "keys": [
+    "arguments",
+    "dry_run",
+    "environment",
+    "events",
+    "executable",
+    "filesystem_observation_paths",
+    "finalization_ms",
+    "idle_timeout_ms",
+    "limits",
+    "normalization",
+    "settle_ms",
+    "terminal",
+    "timeout_ms",
+    "working_directory"
+   ]
+  },
+  {
+   "name": "compare_process_captures",
+   "keys": [
+    "left",
+    "max_capture_age_ms",
+    "right",
+    "trace_spec"
+   ]
+  },
+  {
+   "name": "compare_artifacts",
+   "keys": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "name": "compare_functions",
+   "keys": [
+    "left",
+    "right"
+   ]
+  },
+  {
+   "name": "compare_bundles",
+   "keys": [
+    "left_bundle_path",
+    "record_pairs",
+    "right_bundle_path"
+   ]
+  },
+  {
+   "name": "find_changed_behavior",
+   "keys": [
+    "comparisons"
+   ]
+  },
+  {
+   "name": "build_call_path",
+   "keys": [
+    "functions",
+    "goal",
+    "max_paths",
+    "start"
+   ]
+  },
+  {
+   "name": "correlate_static_and_runtime",
+   "keys": [
+    "mappings",
+    "runtime_comparisons",
+    "static_comparisons"
+   ]
+  },
+  {
+   "name": "verify_reconstruction",
+   "keys": [
+    "specification"
+   ]
+  },
+  {
+   "name": "list_unknowns",
+   "keys": [
+    "domain",
+    "limit",
+    "offset",
+    "severity",
+    "status"
+   ]
+  },
+  {
+   "name": "record_unknown",
+   "keys": [
+    "comparison_conclusion_scope",
+    "contradicting_evidence_ids",
+    "domain",
+    "question",
+    "recommended_probes",
+    "relationships",
+    "required_authority",
+    "required_confidence",
+    "required_environment",
+    "severity",
+    "supporting_evidence_ids"
+   ]
+  },
+  {
+   "name": "update_unknown",
+   "keys": [
+    "contradicting_evidence_ids",
+    "expected_revision",
+    "recommended_probes",
+    "relationships",
+    "required_authority",
+    "required_confidence",
+    "required_environment",
+    "resolution",
+    "severity",
+    "status",
+    "supporting_evidence_ids",
+    "unknown_id"
+   ]
+  },
+  {
+   "name": "verify_unknown_resolution",
+   "keys": [
+    "unknown_id"
+   ]
+  },
+  {
+   "name": "get_evidence_bundle",
+   "keys": [
+    "detail",
+    "filters",
+    "limit",
+    "link_status",
+    "linked_evidence_id",
+    "offset",
+    "traversal"
+   ]
+  },
+  {
+   "name": "get_navigation_context",
+   "keys": [
+    "document"
+   ]
+  },
+  {
+   "name": "inspect_address_context",
+   "keys": [
+    "address",
+    "document"
+   ]
+  },
+  {
+   "name": "match_native_functions",
+   "keys": [
+    "detail",
+    "left",
+    "left_observations",
+    "right",
+    "right_observations"
+   ]
+  }
+ ]
+}

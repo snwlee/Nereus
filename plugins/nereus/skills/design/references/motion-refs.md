@@ -41,6 +41,16 @@ DesignBookmark 의 공유 토큰(`shared/tokens.css`)에서 역할별 프리셋 
 같은 요소의 두 가장자리에 서로 다른 스프링을 걸어 "늘어나는" 느낌을 만드는 기법이다.
 reduced-motion 에서는 같은 stiffness 에 임계 감쇠(damping = 2√stiffness)로 바꾼다.
 
+## 바로 가져다 쓰는 것 — CLI 로 받는다
+
+| 출처 | 라이선스 | 쓰는 법 |
+|---|---|---|
+| [transitions.dev](https://transitions.dev) · `Jakubantalik/transitions.dev` (6.6k★, 2026-12-02 확인) | 자체 라이선스: 상업 프로젝트에 무료로 써도 된다. **라이브러리 자체를 재배포·재판매하는 것만 금지** | `npx transitions-dev list` → `npx transitions-dev add <이름>`. 무료 18종은 계정 없이 받는다. Pro 는 로그인·유료라 쓰지 않는다. 스니펫은 `t-*` 클래스와 reduced-motion 블록을 같이 준다 |
+| text-to-lottie · `diffusionstudio/lottie` (5.9k★) | MIT | 로딩·성공·빈 상태 같은 일러스트 애니메이션을 **Lottie JSON** 으로 만든다. 웹은 `lottie-web`, Flutter 는 `lottie` 패키지로 재생한다. SVG 를 근거로 주면 결과가 낫다 |
+
+둘 다 `npx skills add` 로 스킬 설치를 권하지만 **전역 설치하지 않는다** — 모션 요청을 이 스킬에서 가로챈다.
+CLI·저장소만 쓴다. 가져온 CSS 도 아래 "가져올 때" 규칙(motion-check, impeccable 비평)을 똑같이 거친다.
+
 ## 카테고리로 찾기
 
 DesignBookmark 필터 탭 이름을 그대로 쓴다: Buttons · Inputs · Navigation · Cards · AI · Text.

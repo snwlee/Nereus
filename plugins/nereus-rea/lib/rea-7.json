@@ -1,0 +1,1401 @@
+{
+ "rea": "7.0.0",
+ "tools": {
+  "act_on_build_computer": {
+   "runtime": true,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "address_name": {
+   "runtime": false,
+   "keys": {}
+  },
+  "address_to_file_offset": {
+   "runtime": false,
+   "keys": {}
+  },
+  "analyze_function": {
+   "runtime": false,
+   "keys": {}
+  },
+  "analyze_javascript_application": {
+   "runtime": false,
+   "keys": {
+    "input_path": "target",
+    "source_paths": "target"
+   }
+  },
+  "analyze_swift_types": {
+   "runtime": false,
+   "keys": {}
+  },
+  "analyze_web_bundle": {
+   "runtime": true,
+   "keys": {
+    "allowed_origins": "url",
+    "cdp_endpoint": "endpoint"
+   }
+  },
+  "annotate_native_function": {
+   "runtime": false,
+   "keys": {}
+  },
+  "audit_release_exposure": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "batch_decompile": {
+   "runtime": false,
+   "keys": {}
+  },
+  "binary_overview": {
+   "runtime": false,
+   "keys": {}
+  },
+  "binary_session": {
+   "runtime": false,
+   "keys": {
+    "expected_server_path": "target"
+   }
+  },
+  "build_call_path": {
+   "runtime": false,
+   "keys": {}
+  },
+  "build_reconstruction_obligation_ledger": {
+   "runtime": false,
+   "keys": {}
+  },
+  "capture_adb_screen": {
+   "runtime": true,
+   "keys": {
+    "output_directory": "output"
+   }
+  },
+  "capture_browser_scenario": {
+   "runtime": true,
+   "keys": {
+    "start_url": "url"
+   }
+  },
+  "capture_electron_scenario": {
+   "runtime": true,
+   "keys": {
+    "application_path": "target",
+    "application_root": "target",
+    "executable_path": "target"
+   }
+  },
+  "capture_native_ui_scenario": {
+   "runtime": true,
+   "keys": {}
+  },
+  "capture_process_scenario": {
+   "runtime": true,
+   "keys": {
+    "executable": "target",
+    "filesystem_observation_paths": "target",
+    "working_directory": "target"
+   }
+  },
+  "capture_web_screenshot": {
+   "runtime": true,
+   "keys": {
+    "allowed_origins": "url",
+    "cdp_endpoint": "endpoint"
+   }
+  },
+  "check_build_task": {
+   "runtime": true,
+   "keys": {
+    "directory": "target"
+   }
+  },
+  "close_binary": {
+   "runtime": false,
+   "keys": {
+    "snapshot_path": "output"
+   }
+  },
+  "close_build_computer": {
+   "runtime": true,
+   "keys": {}
+  },
+  "close_frida_session": {
+   "runtime": true,
+   "keys": {}
+  },
+  "close_gdb_session": {
+   "runtime": true,
+   "keys": {}
+  },
+  "close_rizin_debug_session": {
+   "runtime": true,
+   "keys": {}
+  },
+  "collect_adb_bugreport": {
+   "runtime": true,
+   "keys": {
+    "output_directory": "output"
+   }
+  },
+  "comment": {
+   "runtime": false,
+   "keys": {}
+  },
+  "compare_application_versions": {
+   "runtime": false,
+   "keys": {}
+  },
+  "compare_artifacts": {
+   "runtime": false,
+   "keys": {}
+  },
+  "compare_bundles": {
+   "runtime": false,
+   "keys": {
+    "left_bundle_path": "target",
+    "right_bundle_path": "target"
+   }
+  },
+  "compare_functions": {
+   "runtime": false,
+   "keys": {}
+  },
+  "compare_javascript_export_shapes": {
+   "runtime": false,
+   "keys": {
+    "left_module_path": "target",
+    "right_module_path": "target"
+   }
+  },
+  "compare_managed_members": {
+   "runtime": false,
+   "keys": {}
+  },
+  "compare_process_captures": {
+   "runtime": false,
+   "keys": {}
+  },
+  "compare_source_to_bundle": {
+   "runtime": false,
+   "keys": {}
+  },
+  "compare_static_and_observed_endpoints": {
+   "runtime": false,
+   "keys": {
+    "origin": "url"
+   }
+  },
+  "compare_wasm_interfaces": {
+   "runtime": false,
+   "keys": {}
+  },
+  "compare_web_captures": {
+   "runtime": false,
+   "keys": {}
+  },
+  "compare_web_screenshots": {
+   "runtime": true,
+   "keys": {}
+  },
+  "correlate_static_and_runtime": {
+   "runtime": false,
+   "keys": {}
+  },
+  "current_address": {
+   "runtime": false,
+   "keys": {}
+  },
+  "current_document": {
+   "runtime": false,
+   "keys": {}
+  },
+  "current_procedure": {
+   "runtime": false,
+   "keys": {}
+  },
+  "cutter_command": {
+   "runtime": true,
+   "keys": {}
+  },
+  "decode_android_resources": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "decode_interface_builder": {
+   "runtime": false,
+   "keys": {}
+  },
+  "decode_signal_recording": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "decompile_all": {
+   "runtime": false,
+   "keys": {
+    "output_directory": "output"
+   }
+  },
+  "decompile_jeb_item": {
+   "runtime": false,
+   "keys": {}
+  },
+  "define_native_data_types": {
+   "runtime": false,
+   "keys": {}
+  },
+  "demangle_swift": {
+   "runtime": false,
+   "keys": {}
+  },
+  "discover_webmcp_tools": {
+   "runtime": true,
+   "keys": {
+    "allowed_origins": "url",
+    "cdp_endpoint": "endpoint"
+   }
+  },
+  "evaluate_reconstruction_coverage": {
+   "runtime": false,
+   "keys": {}
+  },
+  "execute_rizin_command": {
+   "runtime": true,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "export_build_environment": {
+   "runtime": false,
+   "keys": {
+    "directory": "output"
+   }
+  },
+  "export_environment_bundle": {
+   "runtime": false,
+   "keys": {
+    "output_directory": "output",
+    "package_tarball": "output"
+   }
+  },
+  "export_evidence_bundle": {
+   "runtime": false,
+   "keys": {
+    "path": "output"
+   }
+  },
+  "export_web_scripts": {
+   "runtime": false,
+   "keys": {
+    "capture_path": "target",
+    "output_directory": "output"
+   }
+  },
+  "extract_artifact": {
+   "runtime": false,
+   "keys": {
+    "output_root": "output"
+   }
+  },
+  "extract_firmware": {
+   "runtime": false,
+   "keys": {
+    "output_directory": "output",
+    "path": "target"
+   }
+  },
+  "extract_uefi_firmware": {
+   "runtime": false,
+   "keys": {
+    "output_directory": "output",
+    "path": "target"
+   }
+  },
+  "find_changed_behavior": {
+   "runtime": false,
+   "keys": {}
+  },
+  "find_xrefs_to_name": {
+   "runtime": false,
+   "keys": {}
+  },
+  "frida_session_status": {
+   "runtime": true,
+   "keys": {}
+  },
+  "gdb_console": {
+   "runtime": true,
+   "keys": {}
+  },
+  "gdb_session_status": {
+   "runtime": true,
+   "keys": {}
+  },
+  "get_call_graph": {
+   "runtime": false,
+   "keys": {}
+  },
+  "get_evidence_bundle": {
+   "runtime": false,
+   "keys": {}
+  },
+  "get_navigation_context": {
+   "runtime": false,
+   "keys": {}
+  },
+  "get_objc_classes": {
+   "runtime": false,
+   "keys": {}
+  },
+  "get_objc_protocols": {
+   "runtime": false,
+   "keys": {}
+  },
+  "goto_address": {
+   "runtime": false,
+   "keys": {}
+  },
+  "guided_workflows": {
+   "runtime": false,
+   "keys": {}
+  },
+  "identify_flutter_build": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "import_evidence_bundle": {
+   "runtime": false,
+   "keys": {
+    "path": "output"
+   }
+  },
+  "import_managed_reconstruction": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inline_comment": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_adb_client": {
+   "runtime": true,
+   "keys": {}
+  },
+  "inspect_adb_device": {
+   "runtime": true,
+   "keys": {}
+  },
+  "inspect_adb_display": {
+   "runtime": true,
+   "keys": {}
+  },
+  "inspect_adb_package": {
+   "runtime": true,
+   "keys": {}
+  },
+  "inspect_adb_window": {
+   "runtime": true,
+   "keys": {}
+  },
+  "inspect_address_context": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_analysis_settings": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_analysis_view": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_android_class": {
+   "runtime": false,
+   "keys": {
+    "mapping_path": "target",
+    "path": "target"
+   }
+  },
+  "inspect_android_jni_bindings": {
+   "runtime": false,
+   "keys": {
+    "library_paths": "target",
+    "path": "target"
+   }
+  },
+  "inspect_android_method": {
+   "runtime": false,
+   "keys": {
+    "mapping_path": "target",
+    "path": "target"
+   }
+  },
+  "inspect_android_package": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_api_contract": {
+   "runtime": false,
+   "keys": {
+    "operations_path": "target",
+    "path": "target"
+   }
+  },
+  "inspect_apk_signature": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_apktool_client": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_apple_ips": {
+   "runtime": false,
+   "keys": {
+    "join_path": "target",
+    "path": "target"
+   }
+  },
+  "inspect_artifact": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_asset_catalog": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_binary_hardening": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_binary_layout": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_byte_entropy": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_dart_aot": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_deb_package": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_desktop_application": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_devicetree": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_dwarf_units": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_electron_fuses": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_electron_page": {
+   "runtime": true,
+   "keys": {
+    "cdp_endpoint": "endpoint"
+   }
+  },
+  "inspect_elf_debug_link": {
+   "runtime": false,
+   "keys": {
+    "candidate_path": "target",
+    "path": "target"
+   }
+  },
+  "inspect_elf_dependencies": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_elf_notes": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_elf_unwind_ranges": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_erlang_beam": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_esp_nvs": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_evm_interface": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_firmware_regions": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_firmware_vector_table": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_go_binary": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_gpu_code_objects": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_il2cpp_metadata": {
+   "runtime": false,
+   "keys": {
+    "binary_path": "target",
+    "path": "target"
+   }
+  },
+  "inspect_jeb_client": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_kernel_build_config": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_kernel_module": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_keyed_archive": {
+   "runtime": false,
+   "keys": {
+    "path": "target",
+    "root": "target"
+   }
+  },
+  "inspect_labview_artifact": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_macho": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_macho_function_starts": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_managed_artifact": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_managed_members": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_managed_native_boundaries": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_maven_gradle_metadata": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_model_artifact": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_native_api": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_native_data_type": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_native_dispatch_metadata": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_native_exports": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_native_initializers": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_native_instruction": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_native_load_image": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_ntfs_journal": {
+   "runtime": false,
+   "keys": {
+    "journal_path": "target",
+    "mft_path": "target"
+   }
+  },
+  "inspect_nuget_nupkg": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_oci_image_layout": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_packet_capture": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_packet_fields": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_pcap_capture": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_pcap_client": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_pe_certificates": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_pe_imports": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_pe_load_config": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_pe_overlay": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_pe_resources": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_pe_unwind_ranges": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_playwright_trace": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_plist": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_python_pyc": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_recorded_crash": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_rust_binary": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_signal_decoders": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_signature": {
+   "runtime": false,
+   "keys": {}
+  },
+  "inspect_sqlite_database": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_uefi_firmware": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_uefi_nvram": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_v8_code_cache": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_vsix_package": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_wasm_artifact": {
+   "runtime": false,
+   "keys": {
+    "candidate_paths": "target",
+    "glue_paths": "target",
+    "path": "target"
+   }
+  },
+  "inspect_web_event_listeners": {
+   "runtime": true,
+   "keys": {
+    "allowed_origins": "url",
+    "cdp_endpoint": "endpoint"
+   }
+  },
+  "inspect_web_network_capture": {
+   "runtime": false,
+   "keys": {
+    "capture_path": "target"
+   }
+  },
+  "inspect_web_page": {
+   "runtime": true,
+   "keys": {
+    "allowed_origins": "url",
+    "cdp_endpoint": "endpoint"
+   }
+  },
+  "inspect_windows_shortcut": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_with_objdump": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "inspect_yara_matches": {
+   "runtime": false,
+   "keys": {
+    "path": "target",
+    "rule_paths": "target"
+   }
+  },
+  "install_adb_package": {
+   "runtime": true,
+   "keys": {
+    "apk_path": "target"
+   }
+  },
+  "instrument_with_frida": {
+   "runtime": true,
+   "keys": {
+    "path": "target",
+    "program": "target",
+    "remote": "endpoint"
+   }
+  },
+  "list_adb_devices": {
+   "runtime": true,
+   "keys": {}
+  },
+  "list_adb_directory": {
+   "runtime": true,
+   "keys": {}
+  },
+  "list_adb_features": {
+   "runtime": true,
+   "keys": {}
+  },
+  "list_adb_packages": {
+   "runtime": true,
+   "keys": {}
+  },
+  "list_adb_processes": {
+   "runtime": true,
+   "keys": {}
+  },
+  "list_adb_services": {
+   "runtime": true,
+   "keys": {}
+  },
+  "list_architectures": {
+   "runtime": false,
+   "keys": {}
+  },
+  "list_bookmarks": {
+   "runtime": false,
+   "keys": {}
+  },
+  "list_browser_targets": {
+   "runtime": true,
+   "keys": {
+    "allowed_origins": "url",
+    "cdp_endpoint": "endpoint"
+   }
+  },
+  "list_cutter_sessions": {
+   "runtime": true,
+   "keys": {}
+  },
+  "list_documents": {
+   "runtime": false,
+   "keys": {}
+  },
+  "list_electron_targets": {
+   "runtime": true,
+   "keys": {
+    "cdp_endpoint": "endpoint"
+   }
+  },
+  "list_frida_devices": {
+   "runtime": true,
+   "keys": {
+    "remote": "endpoint"
+   }
+  },
+  "list_frida_processes": {
+   "runtime": true,
+   "keys": {
+    "remote": "endpoint"
+   }
+  },
+  "list_javascript_runtime_targets": {
+   "runtime": true,
+   "keys": {
+    "inspector_endpoint": "endpoint"
+   }
+  },
+  "list_jeb_units": {
+   "runtime": false,
+   "keys": {}
+  },
+  "list_names": {
+   "runtime": false,
+   "keys": {}
+  },
+  "list_procedures": {
+   "runtime": false,
+   "keys": {}
+  },
+  "list_segments": {
+   "runtime": false,
+   "keys": {}
+  },
+  "list_strings": {
+   "runtime": false,
+   "keys": {}
+  },
+  "list_unknowns": {
+   "runtime": false,
+   "keys": {}
+  },
+  "load_frida_script": {
+   "runtime": true,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "mark_build_checkpoint": {
+   "runtime": false,
+   "keys": {}
+  },
+  "match_native_functions": {
+   "runtime": false,
+   "keys": {}
+  },
+  "measure_build_task": {
+   "runtime": true,
+   "keys": {
+    "bundle": "target"
+   }
+  },
+  "next_address": {
+   "runtime": false,
+   "keys": {}
+  },
+  "observe_javascript_runtime": {
+   "runtime": true,
+   "keys": {
+    "inspector_endpoint": "endpoint"
+   }
+  },
+  "observe_native_calls": {
+   "runtime": true,
+   "keys": {
+    "working_directory": "target"
+   }
+  },
+  "observe_native_ui": {
+   "runtime": true,
+   "keys": {}
+  },
+  "observe_web_execution": {
+   "runtime": true,
+   "keys": {
+    "allowed_origins": "url",
+    "cdp_endpoint": "endpoint"
+   }
+  },
+  "observe_web_session": {
+   "runtime": true,
+   "keys": {
+    "allowed_origins": "url",
+    "cdp_endpoint": "endpoint"
+   }
+  },
+  "open_binary": {
+   "runtime": false,
+   "keys": {
+    "path": "target",
+    "snapshot_path": "output"
+   }
+  },
+  "open_bundle_resources": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "open_jeb_project": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "prev_address": {
+   "runtime": false,
+   "keys": {}
+  },
+  "procedure_address": {
+   "runtime": false,
+   "keys": {}
+  },
+  "procedure_assembly": {
+   "runtime": false,
+   "keys": {}
+  },
+  "procedure_callees": {
+   "runtime": false,
+   "keys": {}
+  },
+  "procedure_callers": {
+   "runtime": false,
+   "keys": {}
+  },
+  "procedure_info": {
+   "runtime": false,
+   "keys": {}
+  },
+  "procedure_pseudo_code": {
+   "runtime": false,
+   "keys": {}
+  },
+  "procedure_references": {
+   "runtime": false,
+   "keys": {}
+  },
+  "project_android_application_graph": {
+   "runtime": false,
+   "keys": {}
+  },
+  "project_apple_application_graph": {
+   "runtime": false,
+   "keys": {}
+  },
+  "project_harmony_application_graph": {
+   "runtime": false,
+   "keys": {}
+  },
+  "project_managed_application_graph": {
+   "runtime": false,
+   "keys": {}
+  },
+  "pull_adb_file": {
+   "runtime": true,
+   "keys": {
+    "output_directory": "output"
+   }
+  },
+  "pull_adb_package": {
+   "runtime": true,
+   "keys": {
+    "output_directory": "output"
+   }
+  },
+  "push_adb_file": {
+   "runtime": true,
+   "keys": {
+    "local_path": "target"
+   }
+  },
+  "read_adb_logcat": {
+   "runtime": true,
+   "keys": {}
+  },
+  "read_adb_setting": {
+   "runtime": true,
+   "keys": {}
+  },
+  "read_bytes": {
+   "runtime": false,
+   "keys": {}
+  },
+  "read_function_instructions": {
+   "runtime": false,
+   "keys": {}
+  },
+  "read_guidance_section": {
+   "runtime": false,
+   "keys": {}
+  },
+  "reconcile_javascript_runtime": {
+   "runtime": true,
+   "keys": {}
+  },
+  "record_build_consent": {
+   "runtime": true,
+   "keys": {
+    "url": "url"
+   }
+  },
+  "record_unknown": {
+   "runtime": false,
+   "keys": {}
+  },
+  "recover_javascript_sources": {
+   "runtime": false,
+   "keys": {
+    "additional_paths": "target",
+    "output_directory": "output",
+    "path": "target"
+   }
+  },
+  "reset_investigation": {
+   "runtime": false,
+   "keys": {
+    "save_path": "output"
+   }
+  },
+  "resolve_adb_packages": {
+   "runtime": true,
+   "keys": {}
+  },
+  "resolve_containing_procedure": {
+   "runtime": false,
+   "keys": {}
+  },
+  "resolve_native_call_targets": {
+   "runtime": false,
+   "keys": {}
+  },
+  "resume_frida_session": {
+   "runtime": true,
+   "keys": {}
+  },
+  "rizin_debug_command": {
+   "runtime": true,
+   "keys": {}
+  },
+  "rizin_debug_session_status": {
+   "runtime": true,
+   "keys": {}
+  },
+  "search_android_classes": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "search_bytes": {
+   "runtime": false,
+   "keys": {}
+  },
+  "search_guidance": {
+   "runtime": false,
+   "keys": {}
+  },
+  "search_procedures": {
+   "runtime": false,
+   "keys": {}
+  },
+  "search_strings": {
+   "runtime": false,
+   "keys": {}
+  },
+  "set_address_name": {
+   "runtime": false,
+   "keys": {}
+  },
+  "set_addresses_names": {
+   "runtime": false,
+   "keys": {}
+  },
+  "set_bookmark": {
+   "runtime": false,
+   "keys": {}
+  },
+  "set_comment": {
+   "runtime": false,
+   "keys": {}
+  },
+  "set_inline_comment": {
+   "runtime": false,
+   "keys": {}
+  },
+  "start_adb_activity": {
+   "runtime": true,
+   "keys": {}
+  },
+  "start_adb_app": {
+   "runtime": true,
+   "keys": {}
+  },
+  "start_build_capture": {
+   "runtime": true,
+   "keys": {
+    "state_paths": "target"
+   }
+  },
+  "start_build_computer": {
+   "runtime": true,
+   "keys": {}
+  },
+  "start_frida_session": {
+   "runtime": true,
+   "keys": {
+    "program": "target",
+    "remote": "endpoint"
+   }
+  },
+  "start_gdb_session": {
+   "runtime": true,
+   "keys": {
+    "executable": "target"
+   }
+  },
+  "start_rizin_debug_session": {
+   "runtime": true,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "stop_adb_app": {
+   "runtime": true,
+   "keys": {}
+  },
+  "stop_build_capture": {
+   "runtime": true,
+   "keys": {}
+  },
+  "trace_android_references": {
+   "runtime": false,
+   "keys": {
+    "path": "target"
+   }
+  },
+  "trace_application_feature": {
+   "runtime": false,
+   "keys": {}
+  },
+  "trace_call_path": {
+   "runtime": false,
+   "keys": {}
+  },
+  "trace_dylib_resolution": {
+   "runtime": false,
+   "keys": {
+    "roots": "target"
+   }
+  },
+  "trace_feature": {
+   "runtime": false,
+   "keys": {}
+  },
+  "trace_javascript_semantics": {
+   "runtime": false,
+   "keys": {}
+  },
+  "trace_native_ui_action": {
+   "runtime": true,
+   "keys": {}
+  },
+  "trace_native_values": {
+   "runtime": false,
+   "keys": {}
+  },
+  "trace_web_module_imports": {
+   "runtime": false,
+   "keys": {
+    "importer_url": "url",
+    "manifest_path": "target"
+   }
+  },
+  "trace_web_source_location": {
+   "runtime": false,
+   "keys": {
+    "manifest_path": "target"
+   }
+  },
+  "uninstall_adb_package": {
+   "runtime": true,
+   "keys": {}
+  },
+  "unload_frida_script": {
+   "runtime": true,
+   "keys": {}
+  },
+  "unset_bookmark": {
+   "runtime": false,
+   "keys": {}
+  },
+  "update_analysis_settings": {
+   "runtime": false,
+   "keys": {}
+  },
+  "update_unknown": {
+   "runtime": false,
+   "keys": {}
+  },
+  "verify_managed_native_boundaries": {
+   "runtime": false,
+   "keys": {}
+  },
+  "verify_reconstruction": {
+   "runtime": false,
+   "keys": {}
+  },
+  "verify_unknown_resolution": {
+   "runtime": false,
+   "keys": {}
+  },
+  "xrefs": {
+   "runtime": false,
+   "keys": {}
+  }
+ }
+}

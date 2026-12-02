@@ -31,6 +31,16 @@ describe("setup detect", () => {
     expect(t.note).toMatch(/patchright install chromium/);
   });
 
+  it("anydoc 은 선택이고 npm 으로 깔며, 호스팅 OCR 이 문서를 밖으로 보낸다는 것을 note 로 적는다", () => {
+    const t = TOOLS.find((x: any) => x.bin === "anydoc");
+    expect(t, "anydoc 행").toBeTruthy();
+    expect(t.required).toBe(false);
+    expect(t.install.darwin).toContain("@firecrawl/anydoc");
+    expect(t.install.win32).toContain("@firecrawl/anydoc");
+    expect(t.note).toMatch(/--ocr hosted/);
+    expect(t.note).toMatch(/승인/);
+  });
+
   it("reports present/missing using injected probe and platform", () => {
     const probe = (bin: string) => ["node", "git", "typst"].includes(bin);
     const r = detect({ platform: "win32", probe });
