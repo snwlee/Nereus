@@ -13,17 +13,16 @@ import { shellSegments, stripHeredocs } from "./rea-tools.mjs";
 const slash = (p) => String(p ?? "").replace(/\\/g, "/");
 const low = (p) => slash(p).replace(/\/+$/, "").toLowerCase();
 const GLOB = /[*?[{]/;
-// 이미 `/` 로 시작하는 절대경로는 그대로 둔다. Windows 의 path.resolve 는 `/u/cfg` 에 드라이브 문자(C:)를 붙여
-// 같은 위치를 가리키는 abs(드라이브 없음)와 문자열 비교가 어긋난다.
-const lowAbs = (p) => (slash(p).startsWith("/") ? low(p) : low(path.resolve(p)));
 
 /**
  * @typedef {{cwd:string, pluginRoot?:string, userConfig?:string, home?:string}} Ctx
  * @returns {{kind:"dir"|"file", why:string}|null}
  */
 export function protectedLocation(abs, ctx) {
-  const p = low(abs);
-  const pr = ctx.pluginRoot ? lowAbs(ctx.pluginRoot) : null;
+  // 입력과 ctx 경로를 같은 방식으로 resolve 한다. Windows 의 path.resolve 는 `/u/cfg` 에 드라이브 문자(C:)를 붙이므로
+  // 한쪽만 resolve 하면 같은 위치인데 문자열 비교가 어긋난다.
+  const p = low(path.resolve(String(abs ?? "")));
+  const pr = ctx.pluginRoot ? low(path.resolve(ctx.pluginRoot)) : null;
   if (pr && p === pr) return { kind: "dir", why: "plugin" };
   if (pr && p.startsWith(`${pr}/`)) return { kind: "file", why: "plugin" };
   // 설치본 위의 플러그인 캐시 디렉터리(…/plugins/cache/<마켓>/nereus-rea)를 지우거나 옮겨도 게이트가 사라진다.
@@ -38,14 +37,14 @@ export function protectedLocation(abs, ctx) {
     if (rest === "out" || rest.startsWith("out/") || rest === "parity.json") return null;
     return { kind: "file", why: "record" };
   }
-  const uc = ctx.userConfig ? lowAbs(ctx.userConfig) : null;
+  const uc = ctx.userConfig ? low(path.resolve(ctx.userConfig)) : null;
   if (uc && p === uc) return { kind: "file", why: "config" };
   if (uc && p === path.posix.dirname(uc)) return { kind: "dir", why: "config" };
   if (/\/\.config\/nereus$|\/appdata\/roaming\/nereus$/.test(p)) return { kind: "dir", why: "config" };
   if (/\/\.config\/nereus\/config\.json$|\/appdata\/roaming\/nereus\/config\.json$/.test(p)) return { kind: "file", why: "config" };
   if (/\/\.claude$/.test(p)) return { kind: "dir", why: "settings" };
   if (/\/\.claude\/settings[^/]*\.json$|\/\.claude\.json$|managed-settings[^/]*\.json$/.test(p)) return { kind: "file", why: "settings" };
-  if (/^\/etc\/claude-code(\/|$)|\/programdata\/claudecode(\/|$)|\/application support\/claudecode(\/|$)/.test(p)) return { kind: "dir", why: "settings" };
+  if (/^(?:[a-z]:)?\/etc\/claude-code(\/|$)|\/programdata\/claudecode(\/|$)|\/application support\/claudecode(\/|$)/.test(p)) return { kind: "dir", why: "settings" };
   return null;
 }
 
@@ -125,7 +124,7 @@ function hit(tok, dir, ctx) {
       const d = path.resolve(dir, fixed.includes("/") || fixed.includes("\\") ? fixed.replace(/[^/\\]*$/, "") || "/" : ".");
       const loc = protectedLocation(d, ctx);
       if (loc) return loc;
-      if (ctx.pluginRoot && low(d) === path.posix.dirname(lowAbs(ctx.pluginRoot))) return { kind: "dir", why: "plugin" };
+      if (ctx.pluginRoot && low(d) === path.posix.dirname(low(path.resolve(ctx.pluginRoot)))) return { kind: "dir", why: "plugin" };
       continue;
     }
     const loc = protectedLocation(path.resolve(dir, e), ctx);
