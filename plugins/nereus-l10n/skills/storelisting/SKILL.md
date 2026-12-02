@@ -109,6 +109,13 @@ echo '{"coverage":{…},"signals":{"share":{"pt-BR":0.13}}}' \
 | 번역 품질이 충분한가 | 하네스는 문자열의 존재와 길이만 본다. 의미는 안 본다 |
 | 어느 로케일을 먼저 채울까 | 로케일별 점유가 필요하다 |
 
+## 4.5 스크린샷 이미지를 만들 때
+
+스크린샷 **제작**은 이 스킬의 일이 아니다. 필요하면 [`ParthJadhav/app-store-screenshots`](https://github.com/ParthJadhav/app-store-screenshots)
+(MIT, 2026-12-02 확인)로 만든다 — Next.js 편집기를 띄워 iPhone·iPad·Android·Play 피처 그래픽 크기로 PNG 묶음을 내고,
+로케일별 문구를 `app-store-screenshots.json` 에 저장한다. 설치는 프로젝트 범위로만: `npx skills add ParthJadhav/app-store-screenshots`.
+만든 뒤 이미지 안 문구는 여기(로케일 커버리지·길이)와 `typeface`(글리프)로 다시 검사한다 — 편집기가 RTL 을 안내한다고 검사가 끝난 것은 아니다.
+
 ## 5. 하지 말 것
 
 - **미달을 위반으로 내지 않는다.** 끄게 만드는 게이트는 게이트가 아니다.

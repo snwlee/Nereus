@@ -49,6 +49,17 @@ MCP 서버(`scrapling mcp`)는 붙이지 않는다 — 세션마다 상주한다
 하네스는 그것을 판정하지 않는다. 쓰기로 했으면 보고서에 어떤 자료를 이 경로로(어느 단계로) 받았는지 적는다 —
 일반 경로로 받은 것과 구분되지 않으면 재현할 수 없다.
 
+## 2.2 받은 문서 읽기 — anydoc
+
+사용자가 준 Word·PowerPoint·Excel·PDF·EPUB 는 Read 로 열지 않는다. 텍스트를 뽑아 Markdown 으로 읽는다:
+```bash
+anydoc report.docx -o .nereus/research/docs/report.md      # 미설치면 /nereus:setup 의 anydoc 행
+```
+로컬 변환이고 문서가 밖으로 나가지 않는다. 스캔 PDF 는 `NeedsOcr` 로 실패한다 — `--ocr hosted` 는
+문서 **전체**를 Firecrawl 로 보내므로 사용자 승인 없이 쓰지 않는다. 승인이 없으면 페이지를 이미지로
+떠서 읽거나, 못 읽은 페이지를 보고서에 적는다.
+README 의 벤치마크(anydoc 81점, markitdown 65점)는 **Firecrawl 이 직접 잰 것**이다 — 독립 검증이 아니다.
+
 ## 3. 검증
 - 주장마다 출처 URL + 확인 날짜. 두 출처가 상충하면 둘 다 적고 판단 근거를 쓴다.
 - 오픈소스 비교표 필수 열: 마지막 커밋일, 라이선스, 스타, 우리 스택(Flutter/Spring/TS) 적합성, Windows 지원.

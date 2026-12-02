@@ -51,6 +51,7 @@ cd ~/OpenMontage && make setup
    후보 3~5 개를 사용자에게 보이고 하나를 고른다. 고른 STYLE.md 의 **규칙**(팔레트 논리·타이포·모션 품질·카메라 문법·함정)을
    스토리보드의 장면 지시로 옮긴다. DEMO.md 의 줄거리·소품은 옮기지 않는다. 광고·상업이면 `--commercial` 을 꼭 붙인다.
 3. **파이프라인을 고른다** (`pipeline_defs/`). 레퍼런스 영상이 있으면 그걸 붙여 분석부터 한다.
+   분석은 `rea-video` 로 한다(`$S companion rea-video`) — 장면마다 실사·AI·코드 판정과 컷 타이밍이 VIDEO.md 로 나온다. 리메이크 계획의 유료 모델 제안은 그대로 따르지 않고 4·5단계 비용 승인을 거친다.
 4. **제안 단계에서 총비용을 사용자에게 보인다.** 공급자 `estimate_cost` 합계 + 재시도 여유.
 5. **스토리보드 승인 게이트(Backlot)** — 장면별 테이크·프롬프트·장당 비용. 사용자가 승인하기 전엔 생성하지 않는다.
    사용자가 PC 를 못 보면 스토리보드를 사용자가 볼 수 있는 곳(공유 페이지 등)에 띄운다.
@@ -78,9 +79,13 @@ $S doctor                                               # 현재 커밋과 스�
 | Collage B-roll | 키 없으면 block · 있으면 conditional | Gemini 유료 영상 생성 — video-gate·budget 승인, 정지 이미지는 `nereus:image` |
 | Claude Animation Base | 광고 block · 비상업 conditional | Clawd(Anthropic 마스코트) 상표. 자체 캐릭터로 바꿔 엔진·가이드만 참고 |
 | onetake | 광고 block · 비상업이고 사용자가 지명했을 때만 conditional | PolyForm Noncommercial. 전역 설치하면 promo 요청을 HyperFrames 에서 가로챈다 |
+| rea-video | allow | Apache-2.0. **레퍼런스 영상 분석**(장면별 실사·AI·코드 판정, VIDEO.md). 리메이크 계획대로 유료 생성하면 video-gate·budget |
+| OmniVoice | allow | Apache-2.0 로컬 TTS, 한국어 포함. piper 보다 자연스러운 내레이션이 필요할 때. 실존 인물 목소리 복제는 본인 동의가 있을 때만 |
+| fish-speech | 광고 block · 비상업 allow | Fish Audio Community License — 상업은 연매출 USD 500,000 미만만. 판정할 수 없으니 광고면 OmniVoice |
+| text-to-lottie | allow | MIT. 로고·아이콘 모션을 Lottie JSON 으로 — 장면 에셋으로 넣는다 |
 
 광고 모드(`--commercial`)의 `pick` 은 Clawd 가 나오는 `living-screencast` 를 후보에서 뺀다.
-근거: `docs/research/2026-10-30-video-style-skills.md`
+근거: `docs/research/2026-10-30-video-style-skills.md`, `docs/research/2026-12-02-starred-repos-adoption.md`
 
 ## 3. 유료 생성 게이트 (video-gate + budget)
 
