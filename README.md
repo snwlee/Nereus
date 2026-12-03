@@ -141,6 +141,27 @@ In Codex, `nereus:review` and `nereus:goldfish` run independent EGM reviews in f
 
 `design.enforce` defaults to `"block"`: touching a design surface without a Gemini critique round stops `finish`. Set it to `"warn"` if you want the warning without the gate.
 
+### Task grades (subagent model per task)
+
+`nereus:spec` rates each task `상` (high) / `중` (mid) / `하` (low) with a one-line reason (`- Grade: 하 — copy tweak`). `nereus:build` and `nereus:loop` start the task's subagent on the matching model and effort. Tasks without a grade (and every existing spec) behave exactly as before: the agent's frontmatter model.
+
+| Grade | Criteria | Claude | Codex |
+|---|---|---|---|
+| 상 | design, security, bugs with unknown cause, large refactors | opus / high | gpt-6.2-astra / high |
+| 중 | ordinary implementation, review, research | sonnet / medium | gpt-6.2-sol / medium |
+| 하 | copy, config, simple edits, lookups | haiku / low | gpt-6-luna / low |
+
+The agent's frontmatter model is a **ceiling**: a grade never raises a subagent above it unless `grades.allowRaise` is `true`, and opus-pinned agents (`security`, `architect`, `gameplay-engineer`) are never lowered. If the runtime cannot set a subagent model, one warning line is printed and the default model is used. Override the mapping per runtime:
+
+```json
+{ "grades": { "enabled": true, "allowRaise": false,
+  "models": { "claude": { "하": { "model": "sonnet", "effort": "low" } } } } }
+```
+
+The ceiling and pinned rules apply to **build** (subagents with a frontmatter model). **Loop** sessions are plain `claude -p` runs with no agent ceiling, so `allowRaise` has no effect there: a `상` task always runs on the mapped model (opus by default). A malformed `grades` value is ignored with one warning line and the default mapping is used.
+
+Resolve one task by hand: `node plugins/nereus/skills/spec/scripts/grade-models.mjs --grade 하 --agent nereus/backend`.
+
 
 ## Development
 

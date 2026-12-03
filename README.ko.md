@@ -133,6 +133,27 @@ Codex에서 `nereus:review`와 `nereus:goldfish`는 별도 Claude CLI 세션에 
 
 `design.enforce` 는 기본이 `"block"` 이다. 디자인 표면을 만지고 Gemini 비평 라운드를 돌리지 않으면 `finish` 가 막힌다. 게이트 없이 경고만 받으려면 `"warn"` 으로 낮춘다.
 
+### 태스크 등급 (태스크별 서브에이전트 모델)
+
+`nereus:spec` 이 태스크마다 `상`/`중`/`하` 등급과 이유 한 줄을 매긴다(`- Grade: 하 — 문구 수정`). `nereus:build`·`nereus:loop` 는 그 등급의 모델·effort 로 서브에이전트를 띄운다. 등급이 없는 태스크와 기존 스펙은 지금처럼 에이전트 frontmatter 모델 그대로다.
+
+| 등급 | 기준 | Claude | Codex |
+|---|---|---|---|
+| 상 | 설계·보안·원인 모를 버그·큰 리팩터 | opus / high | gpt-6.2-astra / high |
+| 중 | 일반 구현·리뷰·조사 | sonnet / medium | gpt-6.2-sol / medium |
+| 하 | 문구·설정·단순 수정·조회 | haiku / low | gpt-6-luna / low |
+
+에이전트 frontmatter 모델은 **상한**이다. `grades.allowRaise` 가 `true` 가 아니면 등급이 서브에이전트를 그 위로 올리지 않고, opus 고정 에이전트(`security`·`architect`·`gameplay-engineer`)는 내리지 않는다. 런타임이 서브에이전트 모델 지정을 지원하지 않으면 경고 한 줄을 남기고 기본 모델로 진행한다. 매핑은 런타임별로 덮어쓴다:
+
+```json
+{ "grades": { "enabled": true, "allowRaise": false,
+  "models": { "claude": { "하": { "model": "sonnet", "effort": "low" } } } } }
+```
+
+상한·고정 규칙은 **build**(frontmatter 모델이 있는 서브에이전트)에만 적용된다. **loop** 서브세션은 에이전트 상한이 없는 `claude -p` 라서 `allowRaise` 가 효과가 없다 — `상` 태스크는 항상 매핑된 모델(기본 opus)로 돈다. `grades` 값이 잘못되면 경고 한 줄을 남기고 그 항목은 무시한 채 기본 매핑으로 진행한다.
+
+한 태스크를 직접 확인: `node plugins/nereus/skills/spec/scripts/grade-models.mjs --grade 하 --agent nereus/backend`
+
 
 ## 개발
 

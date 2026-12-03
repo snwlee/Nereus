@@ -70,6 +70,14 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/design/scripts/design-feedback.mjs" status   
 ```
 - `[flow]` 태스크가 포함됐으면 `nereus:e2e`를 먼저 실행한 뒤 `nereus:review`로 넘어간다. 아니면 바로 review.
 
+## 4.5 태스크 등급 모델
+
+태스크에 `Grade:` 줄이 있으면 서브에이전트를 넘기기 전에 모델을 정한다. 등급이 없으면 이 절을 건너뛴다(기존 동작).
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/skills/spec/scripts/grade-models.mjs" --grade <상|중|하> --agent <nereus/backend 등> [--runtime claude|codex|none]
+```
+출력 `{model, effort, source, warning}` 의 `model`·`effort` 를 Agent 호출(Claude) 또는 `codex exec -m`·`-c model_reasoning_effort=`(Codex)에 넘긴다. `source` 가 `default` 면 지정하지 않는다. `warning` 이 있으면 한 줄 알리고 기본 모델로 진행한다. 상한·고정 규칙은 이 build 경로(frontmatter 모델이 있는 에이전트)에만 적용된다 — nereus:loop 의 `claude -p` 서브세션에는 상한이 없어 `allowRaise` 가 효과가 없다. 규칙 전문은 spec 스킬 "등급(Grade)".
+
 ## 5. 비용 티어 (출처: oh-my-openagent category + superpowers tiering)
 
 | 작업 등급 | 예 | 티어 (모델 별칭) |

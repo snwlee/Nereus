@@ -15,6 +15,7 @@ export const DEFAULTS = Object.freeze({
   gate: { exclude: [] }, // 완료 무결성 검사에서 제외할 파일 glob (예: 분류기 자체, 픽스처)
   design: { enforce: "block", exclude: [], widths: [320, 768, 1440], systemGenerator: "ui-ux-pro-max" }, // 디자인 표면 변경은 impeccable 비평 라운드 없이는 finish 게이트를 통과하지 못한다. systemGenerator: "none" 이면 방향 생성(0단계)을 건너뛴다
   loop: { extraAllowedTools: [] }, // 루프 서브세션에 추가로 허용할 Bash 패턴. 환경별 프록시(예: "Bash(rtk:*)")를 여기서 더한다. push·권한 상승은 더해도 걸러진다
+  grades: { enabled: true, allowRaise: false, models: {} }, // 태스크 등급(상·중·하)별 서브에이전트 모델. models.claude|codex.<등급> = { model, effort } 로 기본 매핑(상 opus/high·중 sonnet/medium·하 haiku/low, codex gpt-6.2-astra·gpt-6.2-sol·gpt-6-luna)을 덮어쓴다. allowRaise 가 false 면 에이전트 frontmatter 모델보다 비싼 모델로 올리지 않는다
   videoGate: { enforce: "block", freshMinutes: 20 }, // 유료 영상·이미지 생성: OpenMontage 밖 배치 스크립트는 차단, 모든 유료 호출은 .nereus/budget.json 예산(사이트 잔액 기준) 안에서만. "warn" | "off" 로 완화
 });
 

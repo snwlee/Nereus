@@ -69,8 +69,13 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/design/scripts/design-feedback.mjs" record di
     - [ ] 최소 구현: `src/auth/expiry.ts`에 위 테스트만 통과하는 가드 작성
     - [ ] 통과 확인: Run `npm test -- expiry` · Expected: PASS
     - [ ] 커밋: `git add src/auth/expiry.ts src/auth/expiry.test.ts && git commit -m "feat(auth): token expiry guard"`
+  - Grade: 중 — 일반 미들웨어 구현
   - Done when: 만료 토큰 요청이 401, 유효 토큰은 통과, `npm test` 전부 통과
 ```
+- **등급(Grade)**: 태스크마다 `- Grade: 상|중|하 — <이유 한 줄>` 을 쓴다. build·loop 가 이 등급으로 서브에이전트 모델을 정해 쉬운 태스크의 토큰을 줄인다. 선택 항목이다 — 없으면 에이전트 frontmatter 모델 그대로(기존 스펙 호환). 있으면 lint-tasks 가 상·중·하와 이유를 검사한다.
+  - 상: 설계·보안·원인 모를 버그·큰 리팩터 · 중: 일반 구현·리뷰·조사 · 하: 문구·설정·단순 수정·조회. 애매하면 중.
+  - 기본 매핑: Claude 상 opus/high · 중 sonnet/medium · 하 haiku/low, Codex 상 gpt-6.2-astra/high · 중 gpt-6.2-sol/medium · 하 gpt-6-luna/low. `.nereus/config.json` 의 `grades.models.<claude|codex>.<등급>` 으로 덮어쓴다.
+  - **상한 규칙(정해 기록)**: 에이전트 frontmatter 모델이 상한이다. 등급이 더 비싼 모델을 요구해도 `grades.allowRaise: true` 가 아니면 올리지 않는다(`source: capped`). security·architect·gameplay-engineer 같은 opus 고정 에이전트는 등급이 하여도 내리지 않는다(`source: pinned`). 런타임이 모델 지정을 지원하지 않으면 경고 한 줄 + 기본 모델.
 - Steps는 실행자가 그대로 옮기면 되는 축어 내용이다. 코드 단계엔 코드 블록, 실행 단계엔 `Run:` 명령과 `Expected:` FAIL/PASS를 반드시 적는다 (출처: superpowers `writing-plans`).
 - 플레이스홀더 금지 (위반은 계획 실패다): `TBD`·`...`·`<채우기>`·`TODO`는 물론, "적절한 에러 처리를 추가" 같은 뭉뚱그림, 코드 없는 "위 항목 테스트 작성", "Task N과 유사하게" (코드를 반복해 적는다 — 실행자는 태스크를 순서 없이 읽는다), 어떤 태스크에도 정의되지 않은 타입·함수 참조.
 - 태스크 파일 끝에 **Global Constraints**(전 태스크 공통 제약: 스택, 금지 라이브러리, 성능 예산)를 한 번 적는다.
