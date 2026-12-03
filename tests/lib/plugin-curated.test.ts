@@ -23,7 +23,7 @@ describe("curatedConflicts", () => {
     expect(c[0].fingerprint).toMatch(/^[0-9a-f]{16}$/);
   });
   it("ships only entries whose evidence and remedy are written", () => {
-    expect(CURATED.length).toBe(2);
+    expect(CURATED.length).toBe(3);
     for (const e of CURATED) {
       expect(e.evidence.trim().length).toBeGreaterThan(10);
       expect(e.remedy).toBeTruthy();

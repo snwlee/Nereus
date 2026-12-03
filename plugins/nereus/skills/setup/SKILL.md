@@ -53,6 +53,7 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/doctor/scripts/doctor.mjs"
 - ouroboros: `/plugin marketplace add Q00/ouroboros` → `/plugin install ouroboros@ouroboros`
 - codex: `/plugin install codex@openai-codex`
 - impeccable: `npx impeccable install` 후 `/impeccable init`
+- taste-skill(랜딩·마케팅 페이지 빌더, MIT(커밋 952435f 확인), nereus:design 이 랜딩일 때만 부른다): 랜딩을 만드는 저장소에만, 설치 전 `nereus:skill-audit` 로 Leonxlnx/taste-skill 점검 → `claude plugin marketplace add Leonxlnx/taste-skill` → `claude plugin install taste-skill@taste-skill --scope project`. Node 22+ 와 Chrome·Edge·Chromium 이 필요하다. 다른 마켓플레이스의 같은 이름 사본은 설치하지 않는다
 - Emil Kowalski 스킬(모션·디자인 엔지니어링): `npx skills@latest add emilkowalski/skills` — `review-animations` 등은 에이전트가 스스로 못 부르게 설정돼 있어 사람이 `/review-animations` 로 부른다. 자동 검사는 nereus `motion-check.mjs` 가 한다
 - 공식 마켓플레이스: skill-creator, plugin-dev, hookify, mcp-server-dev, claude-security, security-guidance, code-simplifier, 그리고 스택 LSP(typescript-lsp, jdtls-lsp, kotlin-lsp)
 - security-audit(저장소 전체 보안 감사, Cloudflare·MIT): `npx skills add https://github.com/cloudflare/security-audit-skill --skill security-audit` — 여러 시간짜리 6단계 감사용. 대상 코드를 실행하는 검증은 OS 샌드박스가 있어야 해서 Windows 에서는 대부분 needs_validation 으로 남는다. 변경분 리뷰는 nereus security 에이전트가 같은 판정 규칙으로 한다
