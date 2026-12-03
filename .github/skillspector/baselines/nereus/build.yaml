@@ -4,11 +4,11 @@ version: 2
 scanner_version: 2.13.7
 rules: []
 fingerprints:
-- hash: sha256:a0e3dc03bb7daa3d5c89a884b8696f7baae895140496e331b07acd659cd8e167
+- hash: sha256:b48e2ee4f68cef6052a3691cd93c88d47ed48ca8a10b50baa506dd382165aca5
   rule_id: LP3
   file: SKILL.md
   reason: "Claude Code 스킬 프런트매터에 allowed-tools 를 두지 않는 저장소 관례. 권한은 하네스 권한 모드가 정한다."
-- hash: sha256:873faf31665ce8227cac7286b4dce8b52213769ef43e45177f701ca647e11eab
+- hash: sha256:b19c1878933d869e352bc4ba36331750f1512f6701c1f02359f1cb04f5be8f6c
   rule_id: AE1
   file: SKILL.md
   reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 스크립트를 부분 분석했다는 커버리지 신호. 위협 근거 없음. 2026-12-03 재생성: 0.34.0 에서 SKILL.md 에 등급 모델 절(4.5)이 추가돼 지문이 바뀌었을 뿐 run-tests.mjs 는 그대로다."

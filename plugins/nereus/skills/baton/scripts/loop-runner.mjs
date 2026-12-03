@@ -10,7 +10,7 @@ import { handoffPath, handoffDir, latestHandoff } from "../../../hooks/scripts/l
 import { autonomousGate } from "../../../hooks/scripts/lib/autonomous-gate.mjs";
 import { claimWork, isWorkflowTask, releaseWork } from "../../../hooks/scripts/lib/session-documents.mjs";
 import { loadConfig } from "../../../hooks/scripts/lib/config.mjs";
-import { gradeOfTask, resolveTaskModel } from "../../spec/scripts/grade-models.mjs";
+import { gradeOfTask, resolveTaskModel, validateGrades } from "../../spec/scripts/grade-models.mjs";
 
 // [wave:N] 태그. [flow] 선례를 따라 대소문자·공백을 관대하게 받는다.
 // 전역 플래그를 쓰지 않는다 — 공유 정규식에 /g 를 붙이면 lastIndex 가 남아 결과가 흔들린다.
@@ -244,16 +244,29 @@ export function resolveAllowedTools(config = {}) {
 
 /** 태스크의 등급으로 서브세션 모델을 정한다. 등급이 없으면 null(모델 지정 안 함). 경고는 한 줄만 남긴다. */
 export function taskModel(task, { root, tasksPath, readTasks, config, log = () => {} } = {}) {
+  let md;
   try {
-    const md = readTasks ? readTasks() : fs.readFileSync(path.resolve(root, tasksPath), "utf8");
+    md = readTasks ? readTasks() : fs.readFileSync(path.resolve(root, tasksPath), "utf8");
+  } catch (e) {
+    log(`경고: tasks 를 읽지 못해 등급 모델을 쓰지 않는다 — ${e?.message ?? e}`);
+    return null;
+  }
+  try {
     const grade = gradeOfTask(md, task.text);
     if (!grade) return null;
-    const r = resolveTaskModel({ grade, runtime: "claude", config: config ? config() : loadConfig({ cwd: root }) });
+    const cfg = config ? config() : loadConfig({ cwd: root });
+    // 잘못된 설정은 무시한 채 기본 매핑으로 간다. 무엇이 왜 틀렸는지 한 줄로 알린다.
+    const problems = validateGrades(cfg?.grades);
+    if (problems.length) log(`경고: grades 설정 오류 — ${problems.join("; ")} → 잘못된 항목은 무시하고 기본 매핑으로 진행`);
+    const r = resolveTaskModel({ grade, runtime: "claude", config: cfg });
     if (r.warning) log(r.warning);
     if (r.source === "default") return null;
     log(`등급 ${grade} → model=${r.model} effort=${r.effort}: ${task.text.slice(0, 60)}`);
     return { model: r.model, effort: r.effort };
-  } catch { return null; }
+  } catch (e) {
+    log(`경고: 등급 모델을 정하지 못해 기본 모델로 진행한다 — ${e?.message ?? e}`);
+    return null;
+  }
 }
 
 /** `claude -p` 인자 조립. 순수 함수라 무엇을 허용했는지 테스트가 직접 검사한다. */

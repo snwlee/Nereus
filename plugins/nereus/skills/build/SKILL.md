@@ -76,7 +76,7 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/design/scripts/design-feedback.mjs" status   
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/skills/spec/scripts/grade-models.mjs" --grade <상|중|하> --agent <nereus/backend 등> [--runtime claude|codex|none]
 ```
-출력 `{model, effort, source, warning}` 의 `model`·`effort` 를 Agent 호출(Claude) 또는 `codex exec -m`·`-c model_reasoning_effort=`(Codex)에 넘긴다. `source` 가 `default` 면 지정하지 않는다. `warning` 이 있으면 한 줄 알리고 기본 모델로 진행한다. 상한·고정 규칙은 spec 스킬 "등급(Grade)".
+출력 `{model, effort, source, warning}` 의 `model`·`effort` 를 Agent 호출(Claude) 또는 `codex exec -m`·`-c model_reasoning_effort=`(Codex)에 넘긴다. `source` 가 `default` 면 지정하지 않는다. `warning` 이 있으면 한 줄 알리고 기본 모델로 진행한다. 상한·고정 규칙은 이 build 경로(frontmatter 모델이 있는 에이전트)에만 적용된다 — nereus:loop 의 `claude -p` 서브세션에는 상한이 없어 `allowRaise` 가 효과가 없다. 규칙 전문은 spec 스킬 "등급(Grade)".
 
 ## 5. 비용 티어 (출처: oh-my-openagent category + superpowers tiering)
 

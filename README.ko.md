@@ -150,6 +150,8 @@ Codex에서 `nereus:review`와 `nereus:goldfish`는 별도 Claude CLI 세션에 
   "models": { "claude": { "하": { "model": "sonnet", "effort": "low" } } } } }
 ```
 
+상한·고정 규칙은 **build**(frontmatter 모델이 있는 서브에이전트)에만 적용된다. **loop** 서브세션은 에이전트 상한이 없는 `claude -p` 라서 `allowRaise` 가 효과가 없다 — `상` 태스크는 항상 매핑된 모델(기본 opus)로 돈다. `grades` 값이 잘못되면 경고 한 줄을 남기고 그 항목은 무시한 채 기본 매핑으로 진행한다.
+
 한 태스크를 직접 확인: `node plugins/nereus/skills/spec/scripts/grade-models.mjs --grade 하 --agent nereus/backend`
 
 

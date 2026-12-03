@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { DEFAULT_GRADE_MODELS, parseGrade, gradeOfTask, resolveTaskModel } from "../../plugins/nereus/skills/spec/scripts/grade-models.mjs";
+import { DEFAULT_GRADE_MODELS, parseGrade, gradeOfTask, resolveTaskModel, validateGrades } from "../../plugins/nereus/skills/spec/scripts/grade-models.mjs";
 import { DEFAULTS, mergeConfig } from "../../plugins/nereus/hooks/scripts/lib/config.mjs";
 
 const cfg = DEFAULTS;
@@ -133,5 +133,42 @@ describe("lint-tasks Grade line", () => {
   it("rejects an unknown grade or a missing reason", () => {
     expect(lintTasks(body("  - Grade: 최상 — x")).findings.some((f: any) => f.category === "grade")).toBe(true);
     expect(lintTasks(body("  - Grade: 하")).findings.some((f: any) => f.category === "grade")).toBe(true);
+  });
+});
+
+describe("validateGrades", () => {
+  it("accepts the defaults and an empty config", () => {
+    expect(validateGrades(DEFAULTS.grades)).toEqual([]);
+    expect(validateGrades(undefined)).toEqual([]);
+  });
+  it("names the bad key, its value and why", () => {
+    const p = validateGrades({ enabled: "yes", allowRaise: 1, models: { claude: { 하: "haiku", 최상: { model: "opus", effort: "high" } }, gemini: {} } });
+    expect(p.join("\n")).toMatch(/grades\.enabled.*"yes".*true\/false/);
+    expect(p.join("\n")).toMatch(/grades\.allowRaise.*1/);
+    expect(p.join("\n")).toMatch(/grades\.models\.claude\.하.*"haiku".*\{ model, effort \}/);
+    expect(p.join("\n")).toMatch(/grades\.models\.claude\.최상.*상·중·하/);
+    expect(p.join("\n")).toMatch(/grades\.models\.gemini.*claude\/codex/);
+  });
+});
+
+describe("taskModel warns instead of swallowing", () => {
+  const warn = (ctx: object) => { const logs: string[] = []; const r = taskModel({ text: "T1. 문구 수정" }, { readTasks: () => TASKS, config: () => DEFAULTS, log: (m: string) => logs.push(m), ...ctx }); return { r, logs }; };
+  it("one warning line for a malformed grades config, then proceeds with the default mapping", () => {
+    const bad = mergeConfig(DEFAULTS, { grades: { models: { claude: { 하: "haiku" } } } });
+    const { r, logs } = warn({ config: () => bad });
+    expect(r).toEqual({ model: "haiku", effort: "low" });
+    const w = logs.filter((m) => /grades 설정/.test(m));
+    expect(w).toHaveLength(1);
+    expect(w[0]).toMatch(/grades\.models\.claude\.하.*"haiku".*기본 매핑/);
+  });
+  it("warns with the cause when the tasks file cannot be read", () => {
+    const { r, logs } = warn({ readTasks: () => { throw new Error("ENOENT t.md"); } });
+    expect(r).toBeNull();
+    expect(logs.join("\n")).toMatch(/tasks.*ENOENT t\.md/);
+  });
+  it("warns when resolving throws", () => {
+    const { r, logs } = warn({ config: () => { throw new Error("bad cfg"); } });
+    expect(r).toBeNull();
+    expect(logs.join("\n")).toMatch(/bad cfg/);
   });
 });

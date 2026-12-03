@@ -38,6 +38,24 @@ export function gradeOfTask(tasksMd, taskText) {
   return null;
 }
 
+/** grades 설정의 잘못된 값을 "어떤 키가 무슨 값이라 왜 틀렸는지" 문장 배열로 돌려준다. 순수 함수, 비어 있으면 정상. */
+export function validateGrades(cfg) {
+  if (cfg === undefined || cfg === null) return [];
+  const show = (v) => JSON.stringify(v);
+  const out = [];
+  for (const k of ["enabled", "allowRaise"]) {
+    if (cfg[k] !== undefined && typeof cfg[k] !== "boolean") out.push(`grades.${k} = ${show(cfg[k])} — true/false 여야 한다`);
+  }
+  for (const [rt, table] of Object.entries(cfg.models ?? {})) {
+    if (!Object.hasOwn(DEFAULT_GRADE_MODELS, rt)) { out.push(`grades.models.${rt} — 런타임은 claude/codex 만 안다`); continue; }
+    for (const [grade, e] of Object.entries(table ?? {})) {
+      if (!GRADES.includes(grade)) out.push(`grades.models.${rt}.${grade} — 등급은 상·중·하 만 쓴다`);
+      else if (!validEntry(e)) out.push(`grades.models.${rt}.${grade} = ${show(e)} — { model, effort } 객체여야 한다`);
+    }
+  }
+  return out;
+}
+
 const keep = (agentModel, warning = null) => ({ model: agentModel ?? null, effort: null, source: "default", warning });
 
 /** @returns {{model: string|null, effort: string|null, source: "grade"|"capped"|"pinned"|"default", warning: string|null}} */

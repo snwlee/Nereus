@@ -158,6 +158,8 @@ The agent's frontmatter model is a **ceiling**: a grade never raises a subagent 
   "models": { "claude": { "하": { "model": "sonnet", "effort": "low" } } } } }
 ```
 
+The ceiling and pinned rules apply to **build** (subagents with a frontmatter model). **Loop** sessions are plain `claude -p` runs with no agent ceiling, so `allowRaise` has no effect there: a `상` task always runs on the mapped model (opus by default). A malformed `grades` value is ignored with one warning line and the default mapping is used.
+
 Resolve one task by hand: `node plugins/nereus/skills/spec/scripts/grade-models.mjs --grade 하 --agent nereus/backend`.
 
 

@@ -24,6 +24,8 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/baton/scripts/loop-runner.mjs" --goal "<목�
 
 태스크에 `- Grade: 상|중|하 — <이유>` 가 있으면 러너가 그 태스크의 서브세션을 `claude -p --model <m> --effort <e>` 로 띄우고 로그에 `등급 하 → model=haiku effort=low` 를 남긴다. 등급이 없으면 `--model` 을 붙이지 않는다(기존 동작). 매핑·덮어쓰기: `grades` 설정, 규칙은 nereus:spec.
 
+**상한은 loop 에 없다.** 상한(에이전트 frontmatter 모델)과 opus 고정 규칙은 에이전트를 부르는 build 경로의 것이다. loop 서브세션은 에이전트 없는 `claude -p` 라서 `grades.allowRaise` 가 적용되지 않고, 상 등급은 항상 매핑된 모델(기본 opus)로 돈다. `grades` 값이 잘못되면(예: `models.claude.하` 가 객체가 아님) 어떤 값이 왜 틀렸는지 경고 한 줄을 남기고 그 항목을 무시해 기본 매핑으로 진행한다. tasks 를 읽지 못해도 경고 한 줄 후 모델 지정 없이 진행한다.
+
 ## wave 병렬 (`[wave:N]` 태그)
 
 태스크에 `[wave:N]` 을 붙이면 **인접한 같은 번호**가 한 wave 로 묶여 병렬 실행된다. 태그가 없으면
