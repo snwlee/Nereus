@@ -1,0 +1,30 @@
+# SkillSpector baseline — findings listed here are suppressed on future scans.
+# Edit 'reason' fields and add glob 'rules' as needed. See docs/SUPPRESSION.md.
+version: 2
+scanner_version: 2.13.7
+rules: []
+fingerprints:
+- hash: sha256:71a2d1e2669e71db130d8c3d80cfb39a3da7054d0a718c5b987651a75fafc7af
+  rule_id: RP1
+  file: references/safety.md
+  reason: "references/safety.md 가 컨테이너 격리 실행 예(docker run·npx rea-agents@7)를 문서로 보여 주는 것을 MCP 서버 구성으로 본 오탐. 상주 서버를 등록하지 않는다."
+- hash: sha256:1e93ca024514055ffb30234b2d2920e3e332f8d9ecb21095768bb8f7601114f4
+  rule_id: RP1
+  file: references/safety.md
+  reason: "references/safety.md 가 컨테이너 격리 실행 예(docker run·npx rea-agents@7)를 문서로 보여 주는 것을 MCP 서버 구성으로 본 오탐. 상주 서버를 등록하지 않는다."
+- hash: sha256:7b5e5ee4b3c55ad02e0941623fc34110bc8745e3c637a1043792a0a3f3ca50dc
+  rule_id: RA2
+  file: references/coverage.md
+  reason: "references/coverage.md 가 rea 조사 세션(reset_investigation·save_path)을 설명하는 본문을 세션 지속성으로 본 오탐. 지속 설치 코드 없음."
+- hash: sha256:8432d0cbc9300de73165e0f003eb6256ebb567138f74977a0fa9dab0e6416921
+  rule_id: TM2
+  file: references/safety.md
+  reason: "safety.md 33행의 chmod -R a-w 는 분석 대상 사본을 읽기 전용으로 잠그는 보호 안내다(원본이 아니라 /work/rea-target 사본). 권한을 여는 명령이 아니다."
+- hash: sha256:45c701f7577fca7a7a87b8e59fdda6d78a1e6749c275327fe5ca46049cc667f4
+  rule_id: AE1
+  file: SKILL.md
+  reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 references/safety.md 를 부분 분석했다는 커버리지 신호. 위협 근거 없음."
+- hash: sha256:695c79e58ef9895188131396d9055e48a2ddfff71538d4c4a841e7a208cb918a
+  rule_id: AE1
+  file: SKILL.md
+  reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 references/safety.md 를 부분 분석했다는 커버리지 신호. 위협 근거 없음."
