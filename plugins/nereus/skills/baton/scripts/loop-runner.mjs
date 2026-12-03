@@ -10,6 +10,7 @@ import { handoffPath, handoffDir, latestHandoff } from "../../../hooks/scripts/l
 import { autonomousGate } from "../../../hooks/scripts/lib/autonomous-gate.mjs";
 import { claimWork, isWorkflowTask, releaseWork } from "../../../hooks/scripts/lib/session-documents.mjs";
 import { loadConfig } from "../../../hooks/scripts/lib/config.mjs";
+import { gradeOfTask, resolveTaskModel } from "../../spec/scripts/grade-models.mjs";
 
 // [wave:N] 태그. [flow] 선례를 따라 대소문자·공백을 관대하게 받는다.
 // 전역 플래그를 쓰지 않는다 — 공유 정규식에 /g 를 붙이면 lastIndex 가 남아 결과가 흔들린다.
@@ -87,11 +88,13 @@ export function planWorktree({ task, index, root, base }) {
 export async function runWave(group, opts, deps = {}) {
   const root = opts.root ?? opts.cwd ?? process.cwd();
   const log = deps.log ?? (() => {});
-  const runClaudeIn = deps.runClaude ?? ((prompt, cwd) => defaultRunClaude(prompt, cwd, opts.allowedTools ?? LOOP_ALLOWED_TOOLS, opts.workOwner));
+  const runClaudeIn = deps.runClaude ?? ((prompt, cwd, model) => defaultRunClaude(prompt, cwd, opts.allowedTools ?? LOOP_ALLOWED_TOOLS, opts.workOwner, model));
   const prompt = buildPrompt({ ...opts.paths, goal: opts.goal });
+  // 태스크 등급 → 서브세션 모델. 등급 없는 태스크·읽기 실패는 모델을 지정하지 않는다(기존 동작).
+  const modelFor = (task) => taskModel(task, { ...deps, root, tasksPath: opts.paths?.tasks, log });
 
   if (group.length === 1) {
-    const r = await runClaudeIn(prompt, root);
+    const r = await runClaudeIn(prompt, root, modelFor(group[0]));
     return { ok: r.ok !== false, parallel: false, tasks: 1 };
   }
 
@@ -118,7 +121,7 @@ export async function runWave(group, opts, deps = {}) {
       created.push(w);
     }
     // 여기서만 병렬이다. 각자 자기 워크트리에서만 쓴다.
-    const results = await Promise.all(plans.map(({ w }) => runClaudeIn(prompt, w.dir)));
+    const results = await Promise.all(plans.map(({ w, task }) => runClaudeIn(prompt, w.dir, modelFor(task))));
     // 회수는 워크트리 제거(finally)보다 먼저여야 한다. 실패한 태스크의 handoff 도 가져온다 —
     // 왜 실패했는지가 거기 적혀 있다.
     const collectHandoff = deps.collectHandoff ?? defaultCollectHandoff;
@@ -239,18 +242,34 @@ export function resolveAllowedTools(config = {}) {
   return [...LOOP_ALLOWED_TOOLS, ...safe];
 }
 
+/** 태스크의 등급으로 서브세션 모델을 정한다. 등급이 없으면 null(모델 지정 안 함). 경고는 한 줄만 남긴다. */
+export function taskModel(task, { root, tasksPath, readTasks, config, log = () => {} } = {}) {
+  try {
+    const md = readTasks ? readTasks() : fs.readFileSync(path.resolve(root, tasksPath), "utf8");
+    const grade = gradeOfTask(md, task.text);
+    if (!grade) return null;
+    const r = resolveTaskModel({ grade, runtime: "claude", config: config ? config() : loadConfig({ cwd: root }) });
+    if (r.warning) log(r.warning);
+    if (r.source === "default") return null;
+    log(`등급 ${grade} → model=${r.model} effort=${r.effort}: ${task.text.slice(0, 60)}`);
+    return { model: r.model, effort: r.effort };
+  } catch { return null; }
+}
+
 /** `claude -p` 인자 조립. 순수 함수라 무엇을 허용했는지 테스트가 직접 검사한다. */
-export function claudeArgs(prompt, { allowedTools } = {}) {
+export function claudeArgs(prompt, { allowedTools, model } = {}) {
   const args = ["-p", prompt, "--permission-mode", "acceptEdits"];
+  if (model?.model) args.push("--model", model.model);
+  if (model?.effort) args.push("--effort", model.effort);
   if (allowedTools?.length) args.push("--allowedTools", allowedTools.join(" "));
   return args;
 }
 
-function defaultRunClaude(prompt, cwd, allowedTools = LOOP_ALLOWED_TOOLS, workOwner = "") {
+function defaultRunClaude(prompt, cwd, allowedTools = LOOP_ALLOWED_TOOLS, workOwner = "", model = null) {
   return new Promise((resolve) => {
     const bin = which("claude");
     if (!bin) return resolve({ ok: false, error: "claude CLI 없음" });
-    const p = spawn(bin, claudeArgs(prompt, { allowedTools }), { cwd, stdio: ["ignore", "inherit", "inherit"], shell: false, env: claudeEnv({ ...process.env, NEREUS_LOOP_WORK_OWNER: workOwner }) });
+    const p = spawn(bin, claudeArgs(prompt, { allowedTools, model }), { cwd, stdio: ["ignore", "inherit", "inherit"], shell: false, env: claudeEnv({ ...process.env, NEREUS_LOOP_WORK_OWNER: workOwner }) });
     p.on("close", (code) => resolve({ ok: code === 0, code }));
     p.on("error", (e) => resolve({ ok: false, error: String(e) }));
   });
@@ -287,7 +306,7 @@ export async function runLoop(opts, deps = {}) {
   const cwd = opts.cwd ?? process.cwd();
   const readTasks = deps.readTasks ?? (() => fs.readFileSync(path.resolve(cwd, opts.paths.tasks), "utf8"));
   const allowedTools = deps.allowedTools ?? resolveAllowedTools((deps.config ?? (() => loadConfig({ cwd })))());
-  const runClaude = deps.runClaude ?? ((prompt) => defaultRunClaude(prompt, cwd, allowedTools, opts.workOwner));
+  const runClaude = deps.runClaude ?? ((prompt, _cwd, model) => defaultRunClaude(prompt, cwd, allowedTools, opts.workOwner, model));
   const gitDirty = deps.gitDirty ?? (() => run("git", ["status", "--porcelain"], { cwd }).stdout.trim() !== "");
   const commit = deps.commit ?? ((msg) => { run("git", ["add", "-A"], { cwd }); run("git", ["commit", "-q", "-m", msg], { cwd }); });
   const evaluate = deps.evaluate ?? (() => defaultEvaluate(cwd));
@@ -302,7 +321,7 @@ export async function runLoop(opts, deps = {}) {
 
   // wave 를 쓰려면 runWave 를 거쳐야 한다. 그룹 크기 1이면 runWave 가 메인 워크트리에서
   // 그대로 돌므로 태그 없는 tasks 는 기존 순차 동작과 동일하다(하위 호환).
-  const wave = deps.runWave ?? ((group) => runWave(group, { ...opts, root: cwd, allowedTools }, { ...deps, runClaude: deps.runClaude }));
+  const wave = deps.runWave ?? ((group) => runWave(group, { ...opts, root: cwd, allowedTools }, { ...deps, log, runClaude: deps.runClaude }));
 
   let sameTaskFails = 0;
   let lastTask = null;

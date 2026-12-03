@@ -20,6 +20,10 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/baton/scripts/loop-runner.mjs" --goal "<목�
 
 러너는 반복마다 `claude -p`를 새로 띄운다(컨텍스트 리셋). 각 반복은 handoff 파일(형식은 `nereus:baton`) → 첫 미완료 태스크 → TDD → 체크 → handoff 재작성 → 커밋. 반복 끝에 미커밋 변경이 있으면 러너가 체크포인트 커밋을 만든다.
 
+## 태스크 등급 모델
+
+태스크에 `- Grade: 상|중|하 — <이유>` 가 있으면 러너가 그 태스크의 서브세션을 `claude -p --model <m> --effort <e>` 로 띄우고 로그에 `등급 하 → model=haiku effort=low` 를 남긴다. 등급이 없으면 `--model` 을 붙이지 않는다(기존 동작). 매핑·덮어쓰기: `grades` 설정, 규칙은 nereus:spec.
+
 ## wave 병렬 (`[wave:N]` 태그)
 
 태스크에 `[wave:N]` 을 붙이면 **인접한 같은 번호**가 한 wave 로 묶여 병렬 실행된다. 태그가 없으면

@@ -3,6 +3,7 @@
 // 검사: 태스크마다 Files/Interfaces/Steps/Done when 필수 + 플레이스홀더 금지
 // (출처: superpowers writing-plans "No Placeholders"를 Nereus 태스크 형식에 맞춰 축소).
 import fs from "node:fs";
+import { parseGrade } from "./grade-models.mjs";
 
 const HEADER_RE = /^-\s*\[(?: |x)\]\s*(.+?)\s*$/;
 const REQUIRED = ["Files:", "Interfaces:", "Steps:", "Done when:"];
@@ -29,6 +30,13 @@ export function lintTasks(text) {
     if (!cur) return;
     for (const req of REQUIRED) {
       if (!cur.block.includes(req)) findings.push({ task: cur.name, category: "missing_section", message: `필수 항목 누락: ${req}` });
+    }
+    // Grade 줄은 선택이다(없으면 기존 동작). 있으면 상·중·하 + 이유 한 줄이어야 한다.
+    for (const { text, fenced } of cur.lines) {
+      if (fenced || !/^\s*-\s*(Grade|등급)\s*:/.test(text)) continue;
+      const p = parseGrade(text);
+      if (!p) findings.push({ task: cur.name, category: "grade", message: `Grade 는 상·중·하 중 하나: ${text.trim().slice(0, 60)}` });
+      else if (!p.reason) findings.push({ task: cur.name, category: "grade", message: "Grade 에 이유 한 줄이 없다 (예: Grade: 하 — 문구 수정)" });
     }
     for (const { text, fenced } of cur.lines) {
       for (const re of PLACEHOLDER_RES) {
