@@ -19,7 +19,9 @@ const GLOB = /[*?[{]/;
  * @returns {{kind:"dir"|"file", why:string}|null}
  */
 export function protectedLocation(abs, ctx) {
-  const p = low(abs);
+  // 입력과 ctx 경로를 같은 방식으로 resolve 한다. Windows 의 path.resolve 는 `/u/cfg` 에 드라이브 문자(C:)를 붙이므로
+  // 한쪽만 resolve 하면 같은 위치인데 문자열 비교가 어긋난다.
+  const p = low(path.resolve(String(abs ?? "")));
   const pr = ctx.pluginRoot ? low(path.resolve(ctx.pluginRoot)) : null;
   if (pr && p === pr) return { kind: "dir", why: "plugin" };
   if (pr && p.startsWith(`${pr}/`)) return { kind: "file", why: "plugin" };
@@ -42,7 +44,7 @@ export function protectedLocation(abs, ctx) {
   if (/\/\.config\/nereus\/config\.json$|\/appdata\/roaming\/nereus\/config\.json$/.test(p)) return { kind: "file", why: "config" };
   if (/\/\.claude$/.test(p)) return { kind: "dir", why: "settings" };
   if (/\/\.claude\/settings[^/]*\.json$|\/\.claude\.json$|managed-settings[^/]*\.json$/.test(p)) return { kind: "file", why: "settings" };
-  if (/^\/etc\/claude-code(\/|$)|\/programdata\/claudecode(\/|$)|\/application support\/claudecode(\/|$)/.test(p)) return { kind: "dir", why: "settings" };
+  if (/^(?:[a-z]:)?\/etc\/claude-code(\/|$)|\/programdata\/claudecode(\/|$)|\/application support\/claudecode(\/|$)/.test(p)) return { kind: "dir", why: "settings" };
   return null;
 }
 

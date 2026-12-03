@@ -56,7 +56,7 @@
     {
       "name": "nereus-rea",
       "source": "./plugins/nereus-rea",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "description": "리버스 엔지니어링 하네스: 공식 rea 엔진 위에 권한 게이트·rea 밖 대상 분기·재구현 동등성 판정"
     },
     {
