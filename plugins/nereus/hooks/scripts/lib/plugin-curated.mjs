@@ -1,5 +1,5 @@
 // 큐레이션 충돌 표. 이름이 같지 않아 구조적으로는 잡히지 않지만, 두 플러그인이
-// 함께 켜져 있으면 같은 일을 두 번 하는(이중 게이트·이중 메모리) 조합을 손으로 적어 둔다.
+// 함께 켜져 있으면 같은 일을 두 번 하거나 같은 요청에 함께 걸리는(이중 게이트·이중 메모리·트리거 겹침) 조합을 손으로 적어 둔다.
 //
 // 구조적 판정(plugin-conflicts.mjs)과 달리 여기 항목은 파일 한 줄로 고칠 수 없다.
 // 스킬은 permissions.deny 로 가릴 수 없으므로 처방은 전부 수동(/plugin 화면에서 끄기)이다.
@@ -42,6 +42,14 @@ export const CURATED = [
     evidence:
       "ecc 의 unified-memory 스킬은 nereus 가 세션 메모리로 쓰는 claude-mem 과 같은 역할을 해 기억이 두 곳에 갈라져 저장된다.",
     remedy: "/plugin 화면에서 ecc 의 unified-memory 스킬을 끄고 claude-mem 하나만 남긴다.",
+  },
+  {
+    pair: ["taste-skill", "nereus"],
+    kind: "trigger-overlap",
+    unit: "design-taste-frontend",
+    evidence:
+      "Leonxlnx/taste-skill 커밋 952435f 의 SKILL.md 9–12행 description 에 landing page·company·product·shop·SaaS 등 사이트를 build·redesign·review 할 때 쓰라고 적혀 있어, description 만으로 앱 화면 요청에도 nereus:design 의 page-kind 분류 없이 매칭될 수 있다(실제 호출은 시험하지 않았다).",
+    remedy: "랜딩 작업이 없는 동안은 /plugin 화면에서 taste-skill 을 끄거나 랜딩을 만드는 저장소에만 프로젝트 범위로 설치한다.",
   },
 ];
 

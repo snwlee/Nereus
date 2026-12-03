@@ -20,6 +20,21 @@ impeccable 이 없으면 `/nereus:setup` 이 설치를 안내하고, 게이트�
 
 로직만 바뀐 컴포넌트 편집, 테스트, 문서, `node_modules`·`dist`·`vendor` 는 걸리지 않는다.
 
+## 빌더 — 랜딩일 때만 taste-skill
+
+대상(페이지·화면 하나)마다 **0단계보다 먼저** 한 번 분류한다:
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/skills/design/scripts/page-kind.mjs" "브리프 한 줄" --files "src/app/(marketing)/page.tsx"
+```
+결과는 `.nereus/design/builder-log.jsonl` 에 남는다. page-kind.mjs 가 실패하면 default 로 만들고(0 이 아닌 종료코드나 JSON 이 아닌 출력) 그 사실을 한 줄로 알린다.
+- `builder: "taste-skill"` → 0단계를 건너뛰고 direction 브리프를 직접 쓴다(0단계 파일이 이미 있으면 그것을 쓴다). direction 라운드 뒤 `taste-skill:design-taste-frontend` 스킬로 구현한다.
+- `builder: "default"` → 지금까지의 방식. **builder 가 default 면 taste-skill 을 부르지 않는다** — taste-skill 은 모든 페이지에 첫 화면(히어로) 진입 애니메이션과 페이지마다 연출 장면(dealt moment)을 넣으라고 지시한다(Leonxlnx/taste-skill 커밋 952435f SKILL.md 7–8·44–45행).
+- kind 가 `unknown`·`app` 이면 kind 와 signals 를 한 줄로 알린다. 사용자가 종류를 말하면 `--kind landing` 또는 `--kind app` 으로 다시 부른다.
+- `install`·`enable`·`notReady`(`node<22`·`no-chrome`)·`versionNote` 가 있으면 그 내용을 한 줄로 알리고 default 로 진행한다.
+- 한 요청에 랜딩과 앱 화면이 섞이면 대상마다 그 대상만 설명하는 브리프와 파일 목록으로 따로 부른다. 나눌 수 없으면 app 이다.
+- taste-skill 을 부를 수 없거나 도중 오류로 멈추면 같은 브리프·파일에 `--fallback "사유"` 를 붙여 기록하고, 만들어진 파일로 곧바로 visual 라운드를 받은 뒤 default 로 고친다.
+- **taste-skill `gate.mjs` 통과는 완료 조건이 아니다.** direction·visual 라운드와 finish 게이트가 최종이다. 두 결과가 다르면 impeccable 기준으로 고친다. 한 대상의 visual 이 연속 두 번 REVISE 면 `--fallback "visual 연속 REVISE"` 로 기록하고 그 대상은 default 로 고친다.
+
 ## 3단계
 
 ### 0. generate — 방향 **후보**를 만든다

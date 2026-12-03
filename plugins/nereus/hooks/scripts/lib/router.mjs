@@ -12,7 +12,7 @@ export const ROUTES = Object.freeze([
   // "드리프트 레이싱"·"차량 drift" 는 게임 요청이다. 문서·코드 단어나 리포트·검사 동사가 붙을 때만.
   { skill: "nereus:drift", why: "스펙·README 와 코드의 어긋남 보고", re: /((문서|스펙|명세|readme|설계|코드).{0,12}(드리프트|\bdrift\b)|(드리프트|\bdrift\b)\s?(리포트|report|검사|체크|확인|봐)|(문서|스펙|명세|readme).{0,12}(어긋|안\s?맞|달라졌|낡았|뒤처))/i },
   { skill: "nereus:montage", why: "여러 씬짜리 영상 제작 (OpenMontage 파이프라인, 무료·유료 공통)", re: /(openmontage|오픈\s?몽타주|(생일|생신|기념|결혼|웨딩|추모|가족|광고|홍보|브랜드|제품|뮤직|다큐|트레일러|시네마틱|숏폼|릴스|쇼츠|유튜브|설명|편집본|몽타주)\s?\S{0,4}\s?(영상|비디오)|뮤직\s?비디오|영상\s?(제작|기획|편집본|콘티|스토리보드)|스토리보드\s?(짜|만들)|(영상|비디오)\s?(스타일|룩)|\blemo\b|opuscar)/i },
-  { skill: "nereus:design", why: "디자인·UI·UX·미감", re: /(디자인|ui\b|ux\b|화면|레이아웃|스타일|테마|폰트|타이포|팔레트|색(상|깔)|여백|간격|컴포넌트|예쁘게|이쁘게|미감|보기\s?좋게|반응형|다크\s?모드|css|tailwind|figma)/i },
+  { skill: "nereus:design", why: "디자인·UI·UX·미감 (taste-skill 은 랜딩일 때만 — page-kind.mjs)", re: /(디자인|ui\b|ux\b|화면|레이아웃|스타일|테마|폰트|타이포|팔레트|색(상|깔)|여백|간격|컴포넌트|예쁘게|이쁘게|미감|보기\s?좋게|반응형|다크\s?모드|css|tailwind|figma)/i },
   { skill: "nereus:spec", why: "스펙·계획·태스크 분해", re: /(스펙|명세|요구사항|계획\s?(세워|짜)|설계해|태스크로|작업\s?쪼개|로드맵|spec\b|prd\b)/i },
   { skill: "nereus:build", why: "태스크 구현", re: /(구현해|이\s?태스크|다음\s?태스크|코드\s?(써|작성)|기능\s?추가|리팩터|리팩토링|implement)/i },
   { skill: "nereus:e2e", why: "사용자 흐름 E2E", re: /(e2e|엔드투엔드|end.to.end|사용자\s?흐름|플로우\s?테스트|playwright|patrol|시나리오\s?테스트)/i },
