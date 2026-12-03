@@ -9,7 +9,7 @@ it("design 문구", () => {
 });
 it("setup 문구", () => {
   const s = read("plugins/nereus/skills/setup/SKILL.md");
-  for (const t of ["claude plugin marketplace add Leonxlnx/taste-skill", "claude plugin install taste-skill@taste-skill --scope project", "Node 22+"]) expect(s).toContain(t);
+  for (const t of ["claude plugin marketplace add Leonxlnx/taste-skill", "claude plugin install taste-skill@taste-skill --scope project", "Node 22+", 'skills/design/scripts/page-kind.mjs" --setup', "사용자 승인 뒤 실행"]) expect(s).toContain(t);
   expect(s.indexOf("- taste-skill(")).toBeGreaterThan(s.indexOf("- impeccable:"));
 });
 it("라우터 문구", () => expect(ROUTES.find((r) => r.skill === "nereus:design")!.why).toContain("taste-skill 은 랜딩일 때만"));

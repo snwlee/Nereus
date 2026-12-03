@@ -141,11 +141,12 @@ TBD - created by archiving change 2026-12-03-design-landing-builder. Update Purp
 `main({ argv, env, cwd, home, platform, out, err })` MUST 종료코드를 반환한다. 파일 끝의 진입부는 `process` 값으로 이를 부르고 그 코드로 끝낸다.
 
 인자:
-1. `util.parseArgs({ args: argv, allowPositionals: true, strict: true, options: { files: { type: "string" }, kind: { type: "string" }, fallback: { type: "string" } } })`. 첫 위치 인자가 브리프(없으면 `""`). 파싱 예외는 `err` 에 이유를 쓰고 2.
+1. `util.parseArgs({ args: argv, allowPositionals: true, strict: true, options: { files: { type: "string" }, kind: { type: "string" }, fallback: { type: "string" }, setup: { type: "boolean" } } })`. 첫 위치 인자가 브리프(없으면 `""`). 파싱 예외는 `err` 에 이유를 쓰고 2.
 2. `--files` 는 쉼표로 나누고 앞뒤 공백을 지운 뒤 빈 항목을 버린다.
 3. `--kind` 는 `landing`·`app` 만 받는다. 종류를 그 값으로 바꾸고 `signals` 끝에 `kind-override` 를 더한다. 그 밖의 값은 2.
 4. `--fallback` 이 있으면 빈 문자열이면 2. 아니면 빌더 선택 없이 기록만 하고 0.
 5. 검사 순서는 1 → 3 → 4 다. 두 번째부터의 위치 인자는 무시한다.
+6. `--setup` 은 1 바로 뒤에 본다. `--kind`·`--fallback` 과 함께면 2. 아니면 기록 없이 `out` 에 `{ taste, next?, notReady?, versionNote?, envOverrides? }` 한 줄을 내고 0. `next` 는 미설치면 `TASTE_INSTALL`, 설치·비활성이면 `TASTE_ENABLE`, 그 밖은 없음. 설치·활성·요건 판정은 빌더 선택과 같다. setup SKILL 이 이 출력으로 진단하고 `next` 를 사용자 승인 뒤 실행한다.
 
 빌더 선택 출력: `out` 에 `{ kind, signals, builder, skill?, install?, enable?, notReady?, versionNote?, installShown?, envOverrides? }` 한 줄. 값이 없는 키는 넣지 않는다. 종료코드 0.
 - 인벤토리: `readInventory({ pluginsFile: home/.claude/plugins/installed_plugins.json, settingsFile: home/.claude/settings.json })`. 활성 맵: `home/.claude/settings.json`, `cwd/.claude/settings.json`, `cwd/.claude/settings.local.json` 의 `enabledPlugins` 를 이 순서로(읽지 못한 파일은 `{}`).
@@ -197,6 +198,10 @@ TBD - created by archiving change 2026-12-03-design-landing-builder. Update Purp
 #### Scenario: 잘못된 인자
 - **WHEN** `--kind unknown` · `--kind` 값 없음 · `--nope` · `--fallback ""`
 - **THEN** 각각 종료코드 2
+
+#### Scenario: setup 진단
+- **WHEN** 미설치 home, `--setup`
+- **THEN** `next` 는 `TASTE_INSTALL`, 기록 파일은 생기지 않는다
 
 #### Scenario: 폴백 기록
 - **WHEN** 브리프 "카페 랜딩", `--fallback "gate.mjs 실행 오류"`

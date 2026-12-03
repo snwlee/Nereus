@@ -100,6 +100,25 @@ it("이 프로젝트(하위 폴더 포함)의 project 범위는 설치", () => {
 it("user 범위는 어디서나 설치", () => {
   expect(call(["카페 랜딩"], { home: homeScoped([{ scope: "user", version: "2.5.1" }]), env: ready }).json.builder).toBe("taste-skill");
 });
+it("--setup 미설치: 설치 명령, 기록 없음", () => {
+  const r = call(["--setup"], { env: ready });
+  expect(r.code).toBe(0);
+  expect(r.json).toEqual({ taste: { installed: false, enabled: false, version: null }, next: ["nereus:skill-audit 로 Leonxlnx/taste-skill 점검", "claude plugin marketplace add Leonxlnx/taste-skill", "claude plugin install taste-skill@taste-skill --scope project"], envOverrides: ["NEREUS_NODE_VERSION", "NEREUS_CHROME_PATH"] });
+  expect(fs.existsSync(path.join(r.cwd, ".nereus"))).toBe(false);
+});
+it("--setup 비활성·요건 미충족", () => {
+  const r = call(["--setup"], { home: homeWith(false), env: { NEREUS_NODE_VERSION: "v20.20.2", NEREUS_CHROME_PATH: "" } });
+  expect(r.json.next).toEqual(["claude plugin enable taste-skill@taste-skill --scope project"]);
+  expect(r.json.notReady).toEqual(["node<22", "no-chrome"]);
+});
+it("--setup 준비 완료면 next 없음, 버전 다르면 versionNote", () => {
+  expect(call(["--setup"], { home: homeWith(true), env: ready }).json).not.toHaveProperty("next");
+  expect(call(["--setup"], { home: homeWith(true, "2.6.0"), env: ready }).json.versionNote).toContain("2.6.0");
+});
+it("--setup 은 --fallback·--kind 와 함께 쓸 수 없다", () => {
+  expect(call(["--setup", "--fallback", "x"]).code).toBe(2);
+  expect(call(["--setup", "--kind", "landing"]).code).toBe(2);
+});
 it("findChrome", () => {
   expect(findChrome({ env: { CHROME_PATH: "/opt/c" }, which: () => null, exists: (p: string) => p === "/opt/c", platform: "linux" })).toBe("/opt/c");
   expect(findChrome({ env: { CHROME_PATH: "/gone" }, which: (n: string) => (n === "chromium" ? "/usr/bin/chromium" : null), exists: () => false, platform: "linux" })).toBe("/usr/bin/chromium");

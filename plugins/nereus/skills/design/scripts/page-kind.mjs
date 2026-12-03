@@ -178,6 +178,42 @@ function appendLog(file, record, err) {
   }
 }
 
+// 이 cwd 기준 taste-skill 설치·활성 상태와 실행 요건. 빌더 선택과 --setup 진단이 함께 쓴다.
+function inspect({ env, cwd, home, platform }) {
+  const pluginsFile = path.join(home, ".claude", "plugins", "installed_plugins.json");
+  const inventory = scopedInventory(
+    readInventory({ pluginsFile, settingsFile: path.join(home, ".claude", "settings.json") }),
+    pluginsFile,
+    cwd,
+  );
+  const enabledMaps = [
+    path.join(home, ".claude", "settings.json"),
+    path.join(cwd, ".claude", "settings.json"),
+    path.join(cwd, ".claude", "settings.local.json"),
+  ].map(readEnabled);
+  const nodeVersion = Object.hasOwn(env, "NEREUS_NODE_VERSION") ? env.NEREUS_NODE_VERSION : process.version;
+  const chromePath = Object.hasOwn(env, "NEREUS_CHROME_PATH") ? env.NEREUS_CHROME_PATH : findChrome({ env, platform });
+  return {
+    taste: tasteState(inventory, enabledMaps),
+    ready: readiness({ nodeVersion, chromePath }),
+    envOverrides: ENV_KEYS.filter((k) => Object.hasOwn(env, k)),
+  };
+}
+
+// setup 이 보여 줄 진단: 다음에 실행할 명령(next)과 부족한 실행 요건. 기록은 남기지 않는다.
+function setupReport({ taste, ready, envOverrides }) {
+  let next = [];
+  if (!taste.installed) next = TASTE_INSTALL;
+  else if (!taste.enabled) next = TASTE_ENABLE;
+  return compact({
+    taste,
+    next,
+    notReady: ready.ok ? null : ready.notReady,
+    versionNote: versionNote(taste),
+    envOverrides,
+  });
+}
+
 const isEmpty = (v) => v === undefined || v === null || (Array.isArray(v) && v.length === 0);
 const compact = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => !isEmpty(v)));
 const ENV_KEYS = ["NEREUS_NODE_VERSION", "NEREUS_CHROME_PATH"];
@@ -189,11 +225,24 @@ export function main({ argv, env, cwd, home, platform, out, err }) {
       args: argv,
       allowPositionals: true,
       strict: true,
-      options: { files: { type: "string" }, kind: { type: "string" }, fallback: { type: "string" } },
+      options: {
+        files: { type: "string" },
+        kind: { type: "string" },
+        fallback: { type: "string" },
+        setup: { type: "boolean" },
+      },
     }));
   } catch (e) {
     err(e.message + "\n");
     return 2;
+  }
+  if (values.setup) {
+    if (values.kind !== undefined || values.fallback !== undefined) {
+      err("--setup 은 --kind·--fallback 과 함께 쓸 수 없다\n");
+      return 2;
+    }
+    out(JSON.stringify(setupReport(inspect({ env, cwd, home, platform }))) + "\n");
+    return 0;
   }
   if (values.kind !== undefined && values.kind !== "landing" && values.kind !== "app") {
     err("--kind 는 landing·app 만 받는다\n");
@@ -218,23 +267,8 @@ export function main({ argv, env, cwd, home, platform, out, err }) {
   const kind = values.kind ?? classified.kind;
   const signals = values.kind ? [...classified.signals, "kind-override"] : classified.signals;
 
-  const pluginsFile = path.join(home, ".claude", "plugins", "installed_plugins.json");
-  const inventory = scopedInventory(
-    readInventory({ pluginsFile, settingsFile: path.join(home, ".claude", "settings.json") }),
-    pluginsFile,
-    cwd,
-  );
-  const enabledMaps = [
-    path.join(home, ".claude", "settings.json"),
-    path.join(cwd, ".claude", "settings.json"),
-    path.join(cwd, ".claude", "settings.local.json"),
-  ].map(readEnabled);
-  const taste = tasteState(inventory, enabledMaps);
-
-  const envOverrides = ENV_KEYS.filter((k) => Object.hasOwn(env, k));
-  const nodeVersion = Object.hasOwn(env, "NEREUS_NODE_VERSION") ? env.NEREUS_NODE_VERSION : process.version;
-  const chromePath = Object.hasOwn(env, "NEREUS_CHROME_PATH") ? env.NEREUS_CHROME_PATH : findChrome({ env, platform });
-  const choice = builderFor(kind, { taste, ready: readiness({ nodeVersion, chromePath }) });
+  const { taste, ready, envOverrides } = inspect({ env, cwd, home, platform });
+  const choice = builderFor(kind, { taste, ready });
 
   let install = choice.install;
   let installShown;
