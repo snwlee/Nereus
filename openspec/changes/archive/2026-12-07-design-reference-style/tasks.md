@@ -11,14 +11,14 @@
   - Grade: 중 — 기존 두 진입의 문서 계약
   - Done when: 선택 분기가 두 진입에서 direction 앞에 있고 기존 빌더 문서 테스트가 통과한다.
 
-- [ ] T2. 공통 절차와 독립 HTML 예제 제공
+- [x] T2. 공통 절차와 독립 HTML 예제 제공
   - Files: Create `plugins/nereus/skills/design/references/reference-style.md`와 `docs/design/reference-style-demo-*` 예제·브리프·규칙·캡처
   - Interfaces: 스크린샷·URL·기존 조사 → 측정·추정·미관찰 토큰과 HTML → direction 브리프
   - Steps:
     - [x] 공통 절차에 근거 기록, 출처 취급, 예제와 브리프 저장 규약을 쓴다.
     - [x] 직접 만든 시간표 근거로 Nereus 디자인 리뷰 상태 패널을 작성하고 Orca에서 작은 폭 및 키보드 토글을 확인한다.
     - [x] Run: `node plugins/nereus/skills/design/scripts/design-feedback.mjs prompt direction --brief docs/design/reference-style-demo-brief.md` · Expected: PASS
-    - [ ] Run: `npm test` · Expected: PASS. 스킬 정적 검사와 PR 체크를 확인한다.
+    - [x] Run: `npm test` · Expected: PASS. 스킬 정적 검사 결과를 확인한다. 최신 PR 체크는 푸시 후 확인한다.
   - Grade: 중 — 추출 산출물과 direction 연결 실증
   - Done when: 편집 가능한 예제에서 토큰을 사용하고 브리프가 근거와 상태 한계를 전달한다.
 

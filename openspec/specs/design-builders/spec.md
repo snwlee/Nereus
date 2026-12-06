@@ -1,7 +1,7 @@
 # design-builders Specification
 
 ## Purpose
-TBD - created by archiving change 2026-12-03-design-landing-builder. Update Purpose after archive.
+디자인 요청의 페이지 종류를 구분해 알맞은 빌더로 연결하고, 명시적인 레퍼런스에서 얻은 스타일 근거를 방향 브리프에 전달하는 방법을 정의한다.
 
 ## Requirements
 
@@ -271,3 +271,25 @@ TBD - created by archiving change 2026-12-03-design-landing-builder. Update Purp
 #### Scenario: 라우터 문구
 - **WHEN** `ROUTES` 에서 nereus:design 을 찾는다
 - **THEN** `why` 에 "taste-skill 은 랜딩일 때만" 이 있다
+
+### Requirement: 명시적 레퍼런스에 한해 direction 전에 스타일 규칙을 추출한다
+
+디자인 요청에 사용할 레퍼런스가 명시된 경우 선택형 추출 절차를 사용할 수 있다. 이 절차를 사용하면 기존 디자인 경로에 CSS 토큰과 수치 규칙, 대상에 맞는 새 컴포넌트 또는 장면 하나를 담은 편집 가능한 HTML을 저장하고 direction 브리프에 연결해야 한다(MUST). 증거는 측정·추정·미관찰로 표시한다.
+
+#### Scenario: 스크린샷 한 장을 제공한다
+
+- **WHEN** 사용자가 디자인 레퍼런스로 스크린샷을 준다
+- **THEN** 눈에 보이는 값을 근거로 기록하고 프레임에서 볼 수 없는 상태와 모션을 미관찰로 표시한다
+- **AND** 원본 자산·이름·문구를 옮기지 않은 HTML과 적용할 규칙을 shape 브리프에 연결한다
+
+#### Scenario: URL 또는 기존 조사 결과를 제공한다
+
+- **WHEN** 사용자 요청의 레퍼런스가 URL 또는 이미 수집된 자료다
+- **THEN** 현재 요청과 출처·관찰 조건이 일치하는 근거를 재사용하고, 현재 화면을 렌더링해 관찰하거나 사이트를 조작할 때는 Orca 기본 프로필을 사용한 뒤 연 탭을 닫는다
+- **AND** 해당 경로를 사용할 수 없으면 확인할 수 있는 자료만 기록하고 나머지는 미관찰로 표시한다
+- **AND** 모션 타이밍은 관찰 근거가 있는 경우에만 규칙으로 전달한다
+
+#### Scenario: 레퍼런스가 없다
+
+- **WHEN** 사용자가 참조할 레퍼런스를 명시하지 않는다
+- **THEN** 추출 없이 기존 빌더와 direction·visual 흐름으로 진행한다
