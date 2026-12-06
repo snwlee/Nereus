@@ -12,7 +12,7 @@ fingerprints:
   rule_id: RA2
   file: scripts/design-system.mjs
   reason: "세션·설정 지속성 안내 문구(설치 안내, 사용자 본인 인증 절차)를 패턴이 잡았다. 문서 텍스트 오탐."
-- hash: sha256:8589439db202ec419b5489329d8a984005f3fe086edf72efcf586f2e69070326
+- hash: sha256:3e1d38c88034ed01dd17820a34f88f83671a68e9c538eebd3ff2430b4c293f01
   rule_id: AE1
   file: SKILL.md
   reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 스크립트를 부분 분석했다는 커버리지 신호. 위협 근거 없음."

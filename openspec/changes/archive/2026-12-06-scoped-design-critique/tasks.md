@@ -1,0 +1,6 @@
+- [x] T1. Audit the package and constrain inference.
+  - Grade: 상 — runtime boundary
+  - Done when: a changed package or failed response is refused.
+- [x] T2. Bind both phases to evidence and document invocation.
+  - Grade: 상 — persisted gate integrity
+  - Done when: verified images and brief produce distinct rounds and a changed report blocks finish.
