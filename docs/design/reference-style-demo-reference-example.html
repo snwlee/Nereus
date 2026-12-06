@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>디자인 리뷰 상태</title>
+  <style>
+    :root {
+      --color-ground: #16241e;
+      --color-surface: #1f3129;
+      --color-ink: #f2f4eb;
+      --color-muted: #abbdb0;
+      --color-accent: #d5befc;
+      --color-divider: #4a5d54;
+      --type-body: 1rem/1.5 system-ui, sans-serif;
+      --type-heading: 700 2rem/1.25 system-ui, sans-serif;
+      --space-inline: 8px;
+      --space-panel: 24px;
+      --focus-width: 3px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--color-ground);
+      color: var(--color-ink);
+      font: var(--type-body);
+    }
+
+    main {
+      max-width: 40rem;
+      margin-inline: auto;
+      padding: var(--space-panel);
+    }
+
+    h1 {
+      margin: 0 0 var(--space-panel);
+      font: var(--type-heading);
+    }
+
+    dl {
+      margin: 0;
+      padding: 0 var(--space-panel);
+      border-radius: 12px;
+      background: var(--color-surface);
+    }
+
+    .stage {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-inline);
+      padding-block: var(--space-panel);
+    }
+
+    .stage + .stage { border-top: 1px solid var(--color-divider); }
+    dt, .current { font-weight: 700; }
+    dd { margin: 0; color: var(--color-muted); }
+    .current { color: var(--color-accent); }
+    details { margin-top: var(--space-panel); }
+
+    summary {
+      width: fit-content;
+      max-width: 100%;
+      min-height: 44px;
+      padding: 10px var(--space-inline);
+      cursor: pointer;
+    }
+
+    summary:focus-visible {
+      outline: var(--focus-width) solid var(--color-accent);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    details p {
+      margin: var(--space-inline) var(--space-inline) 0;
+      color: var(--color-muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>디자인 리뷰 상태</h1>
+    <dl>
+      <div class="stage">
+        <dt>방향 리뷰</dt>
+        <dd class="current">확인 대기</dd>
+      </div>
+      <div class="stage">
+        <dt>화면 리뷰</dt>
+        <dd>구현 후 진행</dd>
+      </div>
+    </dl>
+    <details>
+      <summary>리뷰에 필요한 자료</summary>
+      <p>방향 리뷰에는 디자인 브리프를, 화면 리뷰에는 구현 화면을 첨부합니다.</p>
+    </details>
+  </main>
+</body>
+</html>

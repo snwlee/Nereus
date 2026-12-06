@@ -39,6 +39,7 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/spec/scripts/plan.mjs" "$PWD" --size small|me
 ## 디자인 방향 (UI 가 있으면 게이트)
 
 화면·컴포넌트가 생기는 스펙이면 태스크를 쪼개기 전에 방향을 impeccable(shape)로 비평받고 그 결과를 스펙에 적는다.
+디자인 요청에 레퍼런스가 명시된 경우에만 [레퍼런스 스타일 절차](../design/references/reference-style.md)를 선택해 브리프를 준비한다. 같은 대상에 추출 결과가 있으면 재사용한다.
 impeccable 스킬 `shape <대상>` 에 방향 브리프를 넘기고, 결과를 옮겨 기록한다(형식은 `nereus:design` "옮기는 형식"):
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/skills/design/scripts/design-feedback.mjs" record direction --critique-file <옮긴 비평> --report <impeccable 원본>
