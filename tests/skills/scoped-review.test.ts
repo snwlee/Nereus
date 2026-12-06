@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { designGate, recordRound, readRounds } from "../../plugins/nereus/hooks/scripts/lib/design.mjs";
 
 import { expect, it } from "vitest";
-import { checkedReply } from "../../plugins/nereus/skills/design/scripts/scoped-review.mjs";
+import { checkedReply, scopedReview } from "../../plugins/nereus/skills/design/scripts/scoped-review.mjs";
 
 it("requires a completed text-only inference with a substantive report and one verdict", () => {
   const response = (content, finish_reason = "stop") => ({ choices: [{ finish_reason, message: { role: "assistant", content } }] });
@@ -64,5 +64,25 @@ it("prevents an older concurrent response from completing a superseding directio
     expect(gate.findings.some(f => f.category === "design_direction_invalid")).toBe(true);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("records a failed visual attempt before rejecting missing or mismatched screenshots", async () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "nereus-shots-"));
+  try {
+    fs.writeFileSync(path.join(cwd, "index.html"), "<main>Hello</main>");
+    const opts = { cwd, phase: "visual", files: ["index.html"], refImages: [], port: "1", model: "unused" };
+    await expect(scopedReview({ ...opts, shots: [] })).rejects.toThrow("--shot");
+    const png = Buffer.alloc(33);
+    Buffer.from("89504e470d0a1a0a", "hex").copy(png);
+    png.write("IHDR", 12);
+    png.writeUInt32BE(320, 16);
+    png.writeUInt32BE(1, 20);
+    fs.writeFileSync(path.join(cwd, "screen.png"), png);
+    const shots = [320, 768].map(width => ({ width, path: "screen.png" }));
+    await expect(scopedReview({ ...opts, shots })).rejects.toThrow("width mismatch");
+    expect(readRounds(cwd).map(r => r.verdict)).toEqual(["PENDING", "PENDING"]);
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
   }
 });

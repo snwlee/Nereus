@@ -47,7 +47,7 @@ function auditedRubric(cwd) {
     const auditText = fs.readFileSync(report, "utf8");
     const audit = JSON.parse(auditText);
     const coverage = audit.analysis_completeness;
-    if (!["2.13.7", "2.13.9"].includes(audit.metadata?.skillspector_version) || audit.metadata?.llm_requested !== false || audit.metadata?.has_executable_scripts !== false || !scanGate(audit).install || audit.suppressed_count !== 0 || audit.execution_successful !== true || coverage?.is_complete !== true || coverage.status !== "complete" || coverage.ledger_exceptions?.length !== 0) throw Error("Scoped review package blocked by SkillSpector");
+    if (!["2.13.7", "2.13.9"].includes(audit.metadata?.skillspector_version) || audit.metadata?.llm_requested !== false || audit.metadata?.has_executable_scripts !== false || !scanGate(audit).install || audit.suppressed_count !== 0 || audit.execution_successful !== true || coverage?.is_complete !== true || coverage.status !== "complete" || coverage.ledger_exceptions?.length !== 0 || coverage.fully_inspected_files !== Object.keys(pins).length) throw Error("Scoped review package blocked by SkillSpector");
     const rubric = fs.readFileSync(path.join(dir, "SKILL.md"), "utf8");
     if (sha(rubric) !== pins["SKILL.md"]) throw Error("Rubric changed during scan");
     return { rubric, auditText };
@@ -102,7 +102,7 @@ function localInference(port, body) {
         if (size > 4 * 1024 * 1024) req.destroy(Error("Local inference response too large"));
         else chunks.push(chunk);
       });
-      res.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+      res.on("end", () => resolve(Buffer.concat(chunks)));
     });
     req.on("error", reject);
     req.end(body);
@@ -157,7 +157,7 @@ export async function scopedReview({ cwd, phase, brief, refImages, shots, files,
   const system = phase === "direction" ? shapeGuide : visualGuide;
   const raw = await localInference(port, JSON.stringify({ model, messages: [{ role: "system", content: system }, { role: "user", content }], response_format: { type: "json_schema", json_schema: { name: "critique", strict: true, schema: responseSchema(axes) } }, temperature: 0, max_tokens: 3000 }));
   fs.writeFileSync(path.join(cwd, report), raw);
-  const response = JSON.parse(raw);
+  const response = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(raw));
   if (typeof response.model !== "string" || !response.model.trim()) throw Error("Response model missing");
   const { assessment, findings } = checkedReply(response, axes);
   const critique = assessment + "\n" + findings;
