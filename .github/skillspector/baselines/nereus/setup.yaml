@@ -24,19 +24,19 @@ fingerprints:
   rule_id: RP1
   file: SKILL.md
   reason: "npx 로 부르는 것은 MCP 서버가 아니라 일회성 설치 CLI 다(ui-ux-pro-max-cli 는 쓰지 말라는 문장, impeccable·skills 설치 안내 — 사용자 승인 후 실행). MCP 서버 버전 미고정 패턴의 오탐."
-- hash: sha256:2b5c288c31418cfa2e8224f309396d11e4263c0176ae492ed66924d1f27146c7
+- hash: sha256:f4290ac30318d76d04f2af1b31d313fddc6a4fad6cd9d819e4f88dd2ec163f78
   rule_id: AS1
   file: SKILL.md
   reason: "setup 은 ~/.claude 설정(statusline·autocompact·MCP)을 점검·수정하는 것이 목적이다. 의도된 동작."
-- hash: sha256:9512e8f557428b8ed6b34a4debe9cc02735c2e7d757d6cc4d56cc521838eed26
+- hash: sha256:b5cf1cc70e31cc927843b74d3e49c7f8083f601c6de08ff4497e33473f6463f2
   rule_id: AS1
   file: SKILL.md
   reason: "setup 은 ~/.claude 설정(statusline·autocompact·MCP)을 점검·수정하는 것이 목적이다. 의도된 동작."
-- hash: sha256:d3182af1f8fa1c5438f009bbed00018cbdde371f7034ab3bd6757c6ef3541d8f
+- hash: sha256:6ee7384241036c68d1c5996006fc4f95b73240164bbd6f78984a00ea6b808d5a
   rule_id: AS1
   file: SKILL.md
   reason: "setup 은 ~/.claude 설정(statusline·autocompact·MCP)을 점검·수정하는 것이 목적이다. 의도된 동작."
-- hash: sha256:ffdf80bea5b1219941fa90973dc2fc84c0cfbec5a2d74de5552cc6a9b5c1033b
+- hash: sha256:63ad069a18ab2f0e4b5310203ba7685ad7ef5a96b4ccc9ae6035ac5472774989
   rule_id: AS1
   file: SKILL.md
   reason: "setup 은 ~/.claude 설정(statusline·autocompact·MCP)을 점검·수정하는 것이 목적이다. 의도된 동작."
@@ -52,7 +52,7 @@ fingerprints:
   rule_id: RA2
   file: scripts/detect.mjs
   reason: "세션·설정 지속성 안내 문구(설치 안내, 사용자 본인 인증 절차)를 패턴이 잡았다. 문서 텍스트 오탐."
-- hash: sha256:8456525648a381374ffe8d94244ac67fc058d3fc3dd68e5df3ddaacd1439b608
+- hash: sha256:c91afc197b10f8ab8546bc330902430211e5a73bfa16611c582f2faa58891dbc
   rule_id: AE1
   file: SKILL.md
   reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 스크립트를 부분 분석했다는 커버리지 신호. 위협 근거 없음."
