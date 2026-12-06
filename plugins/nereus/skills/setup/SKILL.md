@@ -52,7 +52,7 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/doctor/scripts/doctor.mjs"
 - claude-mem: `/plugin marketplace add thedotmack/claude-mem` → `/plugin install claude-mem`
 - ouroboros: `/plugin marketplace add Q00/ouroboros` → `/plugin install ouroboros@ouroboros`
 - codex: `/plugin install codex@openai-codex`
-- impeccable: `npx impeccable install` 후 `/impeccable init`
+- impeccable: 배포본이 skill-audit 설치 게이트를 통과하면 프로젝트 범위에 설치한 뒤 `/impeccable init`. 차단 시 `nereus:design`의 프로젝트 전용 비평 경로를 사용한다.
 - taste-skill(랜딩·마케팅 페이지 빌더, MIT(커밋 952435f 확인), nereus:design 이 랜딩일 때만 부른다): 랜딩을 만드는 저장소에만, 설치 전 `nereus:skill-audit` 로 Leonxlnx/taste-skill 점검 → `claude plugin marketplace add Leonxlnx/taste-skill` → `claude plugin install taste-skill@taste-skill --scope project`. Node 22+ 와 Chrome·Edge·Chromium 이 필요하다. 다른 마켓플레이스의 같은 이름 사본은 설치하지 않는다.
   사용자가 랜딩 저장소에서 setup 을 부르면 이 항목만은 진단해서 처리한다:
   ```bash

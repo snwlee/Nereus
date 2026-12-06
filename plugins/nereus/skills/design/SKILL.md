@@ -5,11 +5,18 @@ description: "Design, UI, UX and aesthetic work must go through impeccable criti
 
 # design
 
-디자인 표면을 만지는 모든 작업 — 신규 생성, 수정, 방향 설계 — 은 **impeccable** 비평을 통과해야 완료로 인정된다.
+디자인 표면을 만지는 모든 작업 — 신규 생성, 수정, 방향 설계 — 은 아래의 방향·화면 비평을 통과해야 완료로 인정된다.
 게이트는 `design.enforce="block"`(기본)에서 finish 를 실제로 차단한다. 내 눈으로 판단하지 않는다.
 
-비평 채널은 동반 플러그인 `impeccable` 의 스킬 하나다(2026-11-12 방침). 이미지 생성 외의 외부 웹세션은 쓰지 않는다.
-impeccable 이 없으면 `/nereus:setup` 이 설치를 안내하고, 게이트는 그대로 차단한다 — 비평 없이 통과시키지 않는다.
+설치 심사를 통과한 동반 플러그인 `impeccable`을 우선한다. 이미지 생성 외의 외부 웹세션은 쓰지 않는다.
+설치가 차단되면 아래 명령으로 1단계 direction과 2단계 visual을 수행하고 3단계 게이트로 진행한다. 승인된 로컬 비전 추론 서버가 있는 프로젝트에서만 이 경로를 쓴다. Codex와 Claude Code에서 같은 CLI를 쓴다.
+
+```bash
+node "$D/scoped-review.mjs" direction --port "$REVIEW_PORT" --model "$REVIEW_MODEL" --brief brief.md --ref-image reference.png
+node "$D/scoped-review.mjs" visual --port "$REVIEW_PORT" --model "$REVIEW_MODEL" --files index.html --shot 320:mobile.png --shot 768:tablet.png --shot 1440:desktop.png
+```
+
+`D`는 이 스킬의 scripts 디렉터리다. 포트와 모델은 소유자가 운영하는 로컬 추론 서버의 값으로 지정한다. 에이전트나 유료 프록시에는 연결하지 않는다. Node 22 이상과 프로젝트 밖에 설치되어 PATH에 등록된 SkillSpector 2.13.7 또는 2.13.9가 필요하다. 입력은 현재 프로젝트 안에 준비한다. 외부 참조 파일은 자동으로 따라가지 않는다. direction은 Impeccable 4.13.2의 shape를 프로젝트 자료에 맞춰 적용한다. visual은 Nereus의 독립 스크린샷 비평이다. 각 요청은 새 메시지로 시작하고 브리프와 첨부 이미지 이외의 프로젝트 자료를 전달하지 않는다. 매번 포함 파일의 고정 SHA-256과 SkillSpector 설치 게이트를 확인한다. `.nereus/critique-*/`에 원본 응답과 스캔이 남는다. 종료 코드 1이면 차단 지적을 반영하고 같은 단계에서 다시 비평받는다. 2이면 입력, 설치 심사, 추론 또는 응답 형식을 확인한다.
 
 ## 언제 걸리나
 `designTouched` 가 디자인 표면으로 분류하는 변경:
@@ -162,11 +169,11 @@ node "$D" status            # 종료코드 0=통과, 1=차단
 
 ## 채널
 
-**impeccable 하나다.** 이전의 브라우저 웹세션 → 웹세션 CLI → Antigravity CLI 사슬은 2026-11-12 에 없앴다.
+기본 채널은 **impeccable**이다. 설치가 차단된 프로젝트는 위의 명시적 로컬 비평 경로를 쓸 수 있다. 이전의 브라우저 웹세션 → 웹세션 CLI → Antigravity CLI 사슬은 2026-11-12 에 없앴다.
 - 웹세션은 쿠키(Windows App-Bound Encryption)·할당량·긴 이미지 비평의 스트림 끊김으로 자주 못 썼고, Antigravity CLI 는 이미지 첨부를 못 받았다.
 - impeccable critique 는 격리된 서브에이전트로 비평한다 — 디자인 리뷰도 EGM(새 맥락) 원칙을 따른다.
 - 예전 하위 명령(`direction`·`visual` 직접 실행)은 이제 안내만 내고 종료코드 2 로 끝난다.
-- 예전 라운드 기록(옛 source 값)은 그대로 읽힌다. 새 라운드의 source 는 `impeccable` 이다.
+- 예전 라운드 기록(옛 source 값)은 그대로 읽힌다. 기본 경로의 source는 `impeccable`, 로컬 경로의 source는 `nereus-scoped`이다.
 
 ### generate (0단계)
 `ui-ux-pro-max` 로컬 데이터셋(python3, 네트워크·API 키 불필요). 스킬이 아니라 데이터 엔진으로만

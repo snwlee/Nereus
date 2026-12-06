@@ -2,7 +2,7 @@
 // evidence.mjs 와 같은 모양이지만 무결성 판정을 파일 단위로 한다 — 백엔드 수정이 디자인 비평을 무효화하면 안 되기 때문.
 import fs from "node:fs";
 import path from "node:path";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { projectStateDir } from "./paths.mjs";
 import { globToRegExp } from "../tdd-guard.mjs";
 
@@ -76,21 +76,82 @@ export function fileHashes(cwd, files, readFile = (p) => fs.readFileSync(p, "utf
 
 const roundsFile = (cwd) => path.join(projectStateDir(cwd), "design-feedback.json");
 
-export function readRounds(cwd, deps = {}) {
+function storedRounds(cwd, deps = {}, writing = false) {
   const readFile = deps.readFile ?? ((p) => fs.readFileSync(p, "utf8"));
   try {
     const j = JSON.parse(readFile(roundsFile(cwd)));
-    return Array.isArray(j.rounds) ? j.rounds : [];
-  } catch { return []; }
+    if (!Array.isArray(j.rounds)) throw Error("Invalid design round ledger");
+    return j.rounds;
+  } catch (error) {
+    if (writing && error.code !== "ENOENT" && error.message !== "ENOENT") throw error;
+    return [];
+  }
 }
 
-export function recordRound(cwd, { phase, source, verdict, blocking = null, files = {}, notes = "" }, deps = {}) {
-  const writeFile = deps.writeFile ?? ((p, s) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); });
+function digestFile(file) {
+  if (!fs.statSync(file).isFile()) throw Error("Expected an evidence file");
+  return createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+}
+
+function originalsMatch(cwd, round) {
+  if (round.source !== "nereus-scoped") {
+    // Records written before report persistence have no original to check.
+    return !round.report || digestFile(path.resolve(cwd, round.report.path)).slice(0, 16) === round.report.hash;
+  }
+  if (!round.report || round.verdict === "PENDING") return false;
+  const root = fs.realpathSync(cwd);
+  const file = path.resolve(root, round.report.path);
+  if (path.dirname(path.dirname(file)) !== path.join(root, ".nereus") || path.basename(file) !== "response.json"
+      || !path.basename(path.dirname(file)).startsWith("critique-") || fs.realpathSync(file) !== file) return false;
+  const scan = path.join(path.dirname(file), "scan.json");
+  if (fs.realpathSync(scan) !== scan || digestFile(scan) !== round.report.scanHash || digestFile(file) !== round.report.hash) return false;
+  const inputs = Object.entries(round.report.inputs ?? {});
+  return inputs.length > 0 && inputs.every(([name, digest]) => {
+    const input = path.resolve(root, name);
+    return input.startsWith(root + path.sep) && fs.realpathSync(input) === input && digestFile(input) === digest;
+  });
+}
+
+export function readRounds(cwd, deps = {}) {
+  return storedRounds(cwd, deps).map(round => {
+    try {
+      if (originalsMatch(cwd, round)) return round;
+    } catch { /* Missing originals invalidate that round. */ }
+    return { ...round, invalidReport: true };
+  });
+}
+
+export function recordRound(cwd, { phase, source, verdict, blocking = null, files = {}, notes = "", report, attempt }, deps = {}) {
   const rec = { phase, source, verdict, files, notes, at: deps.now ?? Date.now() };
-  // 차단 개수는 아는 경우에만 남긴다. 없는 라운드(옛 기록)는 verdict 로 판정한다.
+  if (report) rec.report = report;
+  if (attempt) rec.attempt = attempt;
   if (Number.isFinite(blocking)) rec.blocking = Number(blocking);
-  const rounds = [...readRounds(cwd, deps), rec].slice(-MAX_ROUNDS);
-  writeFile(roundsFile(cwd), JSON.stringify({ rounds }, null, 2));
+  const file = roundsFile(cwd);
+  const update = () => {
+    const history = storedRounds(cwd, deps, true);
+    if (attempt && verdict !== "PENDING") {
+      const pending = history.findLast(r => r.phase === phase);
+      if (pending?.attempt !== attempt || pending.verdict !== "PENDING") throw Error("Review superseded, retry with the current inputs");
+      history.splice(history.indexOf(pending), 1);
+    }
+    return JSON.stringify({ rounds: [...history, rec].slice(-MAX_ROUNDS) }, null, 2);
+  };
+  if (deps.writeFile) {
+    deps.writeFile(file, update());
+    return rec;
+  }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const lock = file + ".lock";
+  const descriptor = fs.openSync(lock, "wx", 0o600);
+  const temp = file + "." + randomUUID();
+  try {
+    fs.writeFileSync(temp, update(), { flag: "wx", mode: 0o600 });
+    fs.renameSync(temp, file);
+  } finally {
+    fs.rmSync(temp, { force: true });
+    fs.closeSync(descriptor);
+    fs.unlinkSync(lock);
+  }
   return rec;
 }
 
@@ -105,6 +166,10 @@ export function designGate({ touched = [], hashes = {}, created = [], rounds = [
     for (const t of touched) {
       const hash = hashes[t.file] ?? "";
       const covering = [...visual].reverse().find((r) => r.files?.[t.file] === hash);
+      if (covering?.invalidReport) {
+        findings.push({ category: "design_report_invalid", file: t.file, message: "비평 원본이 없거나 해시가 달라졌습니다" });
+        continue;
+      }
       if (covering) {
         // 게이트를 막는 것은 **차단 축의 지적**이다(design-feedback.mjs BLOCKING_AXES).
         // 배치·표면 취향은 REVISE 로 기록되되 막지 않는다 - 2026-09-13 에 같은 두 파일이
@@ -112,16 +177,22 @@ export function designGate({ touched = [], hashes = {}, created = [], rounds = [
         // blocking 이 없는 옛 라운드는 예전처럼 verdict 로 판정한다.
         const blocked = Number.isFinite(covering.blocking) ? covering.blocking > 0 : covering.verdict !== "OK";
         if (blocked) {
-          findings.push({ category: "design_feedback_unaddressed", file: t.file, message: `impeccable 비평에 차단 지적이 남았고 그 뒤 이 파일이 바뀌지 않았습니다 — ${String(covering.notes || "").slice(0, 200) || "지적 사항 미반영"}` });
+          findings.push({ category: "design_feedback_unaddressed", file: t.file, message: `${covering.source === "nereus-scoped" ? "프로젝트 화면" : "impeccable"} 비평에 차단 지적이 남았고 그 뒤 이 파일이 바뀌지 않았습니다 — ${String(covering.notes || "").slice(0, 200) || "지적 사항 미반영"}` });
         }
         continue;
       }
       const anyRound = visual.some((r) => t.file in (r.files ?? {}));
       findings.push(anyRound
-        ? { category: "design_feedback_stale", file: t.file, message: "비평 이후 파일이 바뀌었습니다 — impeccable critique 로 다시 비평받고 design-feedback.mjs record visual 로 기록하세요" }
+        ? { category: "design_feedback_stale", file: t.file, message: visual.findLast(r => t.file in (r.files ?? {}))?.source === "nereus-scoped"
+          ? "비평 이후 파일이 바뀌었습니다 — nereus:design의 visual 단계에서 다시 비평받으세요"
+          : "비평 이후 파일이 바뀌었습니다 — impeccable critique 로 다시 비평받고 design-feedback.mjs record visual 로 기록하세요" }
         : { category: "design_feedback_missing", file: t.file, message: `디자인 표면 변경(${t.why})에 impeccable 비평이 없습니다 — impeccable critique 후 design-feedback.mjs record visual` });
     }
-    if (created.length && !rounds.some((r) => r.phase === "direction")) {
+    const direction = rounds.findLast(r => r.phase === "direction");
+    if (created.length && direction && (direction.invalidReport || direction.verdict === "PENDING" || direction.blocking > 0)) {
+      findings.push({ category: "design_direction_invalid", file: created[0], message: "방향 비평 원본 또는 차단 지적을 확인하세요" });
+    }
+    if (created.length && !direction) {
       findings.push({ category: "design_direction_missing", file: created[0], message: `신규 디자인 파일 ${created.length}건 — 방향을 코드 이전에 비평받은 기록이 없습니다 (impeccable shape 후 design-feedback.mjs record direction)` });
     }
   }
