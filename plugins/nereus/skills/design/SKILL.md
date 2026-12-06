@@ -8,7 +8,7 @@ description: "Design, UI, UX and aesthetic work must go through impeccable criti
 디자인 표면을 만지는 모든 작업 — 신규 생성, 수정, 방향 설계 — 은 아래의 방향·화면 비평을 통과해야 완료로 인정된다.
 게이트는 `design.enforce="block"`(기본)에서 finish 를 실제로 차단한다. 내 눈으로 판단하지 않는다.
 
-설치 심사를 통과한 동반 플러그인 `impeccable`을 우선한다. direction과 visual 비평은 외부 웹세션에 맡기지 않는다. 명시된 URL의 관찰은 아래 선택 절차에서 안내하는 브라우저 경로를 따른다.
+설치 심사를 통과한 동반 플러그인 `impeccable`을 우선한다. 이미지 생성과 아래 선택 절차의 명시된 URL 관찰에만 외부 웹세션을 사용한다.
 설치가 차단되면 아래 명령으로 1단계 direction과 2단계 visual을 수행하고 3단계 게이트로 진행한다. 승인된 로컬 비전 추론 서버가 있는 프로젝트에서만 이 경로를 쓴다. Codex와 Claude Code에서 같은 CLI를 쓴다.
 
 ```bash

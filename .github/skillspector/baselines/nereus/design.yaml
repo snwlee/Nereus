@@ -4,7 +4,7 @@ version: 2
 scanner_version: 2.13.7
 rules: []
 fingerprints:
-- hash: sha256:771bedc82a3b18f4c2c8bbcc56ac5cabb5066c957fbaaf817587feb704de92a7
+- hash: sha256:717f6cde752fb6ca540cec89b25309f41060e7f4aa191ab76f565058e02eb528
   rule_id: LP3
   file: SKILL.md
   reason: "Claude Code 스킬 프런트매터에 allowed-tools 를 두지 않는 저장소 관례. 권한은 하네스 권한 모드가 정한다."
@@ -12,7 +12,7 @@ fingerprints:
   rule_id: RA2
   file: scripts/design-system.mjs
   reason: "세션·설정 지속성 안내 문구(설치 안내, 사용자 본인 인증 절차)를 패턴이 잡았다. 문서 텍스트 오탐."
-- hash: sha256:87c495b864f1116e209c5036e3811765ab567bd757307df06494f5851b8bb47b
+- hash: sha256:cb2ba68c48c8a768b07947bdd2deb55b3edd4d25d4c93e73899d979e915d777e
   rule_id: AE1
   file: SKILL.md
   reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 스크립트를 부분 분석했다는 커버리지 신호. 위협 근거 없음."
