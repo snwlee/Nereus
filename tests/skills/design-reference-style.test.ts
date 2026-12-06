@@ -7,9 +7,11 @@ const read = (file: string) => readFileSync(file, "utf8");
 it("design의 선택형 레퍼런스 절차는 빌더 분류 후 direction 전에 연결된다", () => {
   const skill = read(`${skills}/design/SKILL.md`);
   const optional = skill.indexOf("references/reference-style.md");
-  expect(optional).toBeGreaterThan(skill.indexOf("page-kind.mjs"));
+  expect(optional).toBeGreaterThan(skill.indexOf("### 0. generate"));
   expect(optional).toBeLessThan(skill.indexOf("### 1. direction"));
   expect(skill).toContain("레퍼런스가 없으면 이 절차를 건너뛴다");
+  expect(skill).toContain("빌더와 무관하게 direction 전에 진행한다");
+  expect(read(`${skills}/design/references/reference-style.md`)).toContain("브리프 본문과 명시적으로 첨부한 이미지");
 });
 
 it("spec의 shape 진입도 같은 선택형 레퍼런스 절차를 참조한다", () => {
