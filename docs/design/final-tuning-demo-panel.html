@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마지막 미세조정 패널 예제</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #14110f; color: #f4ece2; font: 14px/1.4 system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; }
+  canvas { width: min(90vw, 480px); aspect-ratio: 1; border-radius: 12px; background: #000; }
+  #dev-tuning { position: fixed; top: 12px; right: 12px; width: 220px; padding: 12px; background: #231d19; border: 1px solid #4a3f37; border-radius: 8px; }
+  #dev-tuning label { display: grid; gap: 2px; margin-bottom: 8px; }
+  #dev-tuning button { width: 100%; padding: 6px; }
+</style>
+</head>
+<body>
+<canvas id="stage" width="480" height="480"></canvas>
+<script>
+// 렌더 루프가 읽는 값은 이 객체 하나다. 오너가 고른 값은 상수로 굳힌다.
+const tuning = { glow: 0.5, radius: 120, hue: 28, speed: 1 };
+const ctx = document.getElementById("stage").getContext("2d");
+function frame(t) {
+  ctx.clearRect(0, 0, 480, 480);
+  const r = tuning.radius + Math.sin(t / 600 * tuning.speed) * 10;
+  const g = ctx.createRadialGradient(240, 240, 0, 240, 240, r * (1 + tuning.glow));
+  g.addColorStop(0, `hsl(${tuning.hue} 90% 60%)`);
+  g.addColorStop(1, "transparent");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 480, 480);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// --- 개발 전용 패널: 프로덕션에서는 이 블록과 DEV 분기를 통째로 지운다 ---
+if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+  const spec = [
+    ["glow", 0, 2, 0.05], ["radius", 40, 200, 1], ["hue", 0, 360, 1], ["speed", 0, 3, 0.1],
+  ];
+  const panel = document.createElement("div");
+  panel.id = "dev-tuning";
+  for (const [key, min, max, step] of spec) {
+    const label = document.createElement("label");
+    const out = document.createElement("span");
+    out.textContent = `${key}: ${tuning[key]}`;
+    const input = Object.assign(document.createElement("input"), { type: "range", min, max, step, value: tuning[key] });
+    input.addEventListener("input", () => { tuning[key] = Number(input.value); out.textContent = `${key}: ${tuning[key]}`; });
+    label.append(out, input);
+    panel.append(label);
+  }
+  const copy = document.createElement("button");
+  copy.textContent = "현재 값 복사";
+  copy.addEventListener("click", () => navigator.clipboard.writeText(JSON.stringify(tuning, null, 2)));
+  panel.append(copy);
+  document.body.append(panel);
+}
+</script>
+</body>
+</html>
