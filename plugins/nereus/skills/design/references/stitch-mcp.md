@@ -77,7 +77,7 @@ url = "https://stitch.googleapis.com/mcp"
 http_headers_helper = "STITCH_API_KEY_FILE=<키 파일 경로> node /절대경로/plugins/nereus/skills/design/scripts/stitch-headers.mjs headers"
 ```
 
-`http_headers_helper` 는 Codex 설정 스키마(`openai/codex` 의 `codex-rs/config/src/mcp_types.rs`)에 있는 필드이며, 헤더 JSON 을 출력하는 로컬 명령이다. 명령줄에 키를 넣지 않는다(프로세스 목록에 보일 수 있다). 헬퍼는 `STITCH_API_KEY_FILE` 만 읽는다. 해당 env 는 CredStore 가 가리키는 파일 경로이며 값이 아니다.
+`http_headers_helper` 는 Codex 설정 스키마(`openai/codex` 의 `codex-rs/config/src/mcp_types.rs`)에 있는 필드이며, 헤더 JSON 을 출력하는 로컬 명령이다. 이 필드는 최신 Codex 에만 있을 수 있다. 설치된 Codex 가 모르는 키라며 무시하면 Stitch 는 Codex 에서 쓰지 않고 건너뛴다(대안인 `env_http_headers` 는 키를 환경변수에 올려야 해서 파일 전용 원칙과 맞지 않아 쓰지 않는다). 명령줄에 키를 넣지 않는다(프로세스 목록에 보일 수 있다). 헬퍼는 `STITCH_API_KEY_FILE` 만 읽는다. 해당 env 는 CredStore 가 가리키는 파일 경로이며 값이 아니다.
 
 ## 쓰는 순서
 
