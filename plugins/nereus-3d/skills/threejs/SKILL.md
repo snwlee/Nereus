@@ -18,7 +18,7 @@ R3F·drei 는 `pmndrs/claude-code-plugin`(MIT)과 `docs.pmnd.rs/api/mcp` 가 갖
 `awesome-claude-skills` 목록 셋(74,938 · 15,047 · 10,125★) **전부 3D 매치 0건**,
 스킬팩 3종(`cloudai-x/threejs-skills` 3,291★ 포함)은 전부 *문서*이고 **셋 다 라이선스가 없다**.
 
-조명·카메라·안개 같은 값을 눈으로 맞추는 마무리는 `nereus:design` 의 [마지막 미세조정 경로 B](../../../nereus/skills/design/references/final-tuning.md)(개발 서버 전용 임시 조절 패널)를 쓴다. 규칙은 거기에만 있다.
+조명·카메라·안개 같은 값을 눈으로 맞추는 마무리는 `nereus:design` 의 마지막 미세조정 경로 B(`references/final-tuning.md`)(개발 서버 전용 임시 조절 패널)를 쓴다. 규칙은 거기에만 있다.
 
 ## 1. 왜 정적 검사인가 — 조용히 틀리기 때문이다
 

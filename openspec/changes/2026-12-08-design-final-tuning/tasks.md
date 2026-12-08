@@ -1,4 +1,4 @@
 - [x] final-tuning.md 와 SKILL.md 선택 단계 추가
 - [x] threejs 포인터, 예제 패널 HTML
 - [x] tests/skills/design-final-tuning.test.ts
-- [ ] SkillSpector baseline 갱신 확인, CI, 리뷰
+- [x] SkillSpector baseline 갱신 확인, CI, 리뷰

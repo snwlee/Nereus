@@ -24,7 +24,7 @@ function frame(t) {
   const r = tuning.radius + Math.sin(t / 600 * tuning.speed) * 10;
   const g = ctx.createRadialGradient(240, 240, 0, 240, 240, r * (1 + tuning.glow));
   g.addColorStop(0, `hsl(${tuning.hue} 90% 60%)`);
-  g.addColorStop(1, "transparent");
+  g.addColorStop(1, `hsl(${tuning.hue} 90% 60% / 0)`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 480, 480);
   requestAnimationFrame(frame);
@@ -32,7 +32,7 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 // --- 개발 전용 패널: 프로덕션에서는 이 블록과 DEV 분기를 통째로 지운다 ---
-if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+if (["localhost", "127.0.0.1", "[::1]", ""].includes(location.hostname)) {
   const spec = [
     ["glow", 0, 2, 0.05], ["radius", 40, 200, 1], ["hue", 0, 360, 1], ["speed", 0, 3, 0.1],
   ];

@@ -7,11 +7,11 @@
 - 렌더 비평 뒤에도 오너가 "어색하다", "뭔가 아쉽다"처럼 말한다.
 - 같은 지적이 visual 라운드에서 2회 이상 반복된다.
 
-조건이 없으면 이 문서를 열지 않는다. 오너가 켜달라고 하지 않으면 새 방향 후보를 만들지 말고 이 경로로 간다.
+조건이 없으면 이 문서를 열지 않는다. 조건이 맞으면 새 방향 후보를 다시 만들지 말고 이 경로로 간다.
 
 ## 경로 A — DOM 화면: impeccable live
 
-대상이 HTML·CSS로 그려지는 화면이면 `impeccable` 스킬의 live 모드(`reference/live.md`)로 넘어간다.
+대상이 HTML·CSS로 그려지는 화면이면 `impeccable` 스킬의 live 모드(`reference/live.md`)로 넘어간다. live는 로컬 checkout의 개발 서버(HMR) 또는 정적 HTML에서만 동작하고 배포된 사이트에는 주입할 수 없다. 대상이 배포본뿐이면 로컬에서 먼저 띄운다. `live-complete`가 `source_dirty`로 거부하면 소스 변경을 정리하고 다시 실행하며, `--force`는 오탐일 때만 쓴다.
 
 1. live 서버를 띄우고 오너가 브라우저에서 어색한 요소를 고르게 한다. 요소 위에 comments(글로 된 표시)와 strokes(동그라미·화살표·취소선)를 그려 어디가 문제인지 알린다. 레퍼런스나 캡처가 있으면 같은 화면 위에 표시하게 한다.
 2. 변형마다 조절값을 **최대 4개** 단다. 종류는 `range`(간격·대비·곡률처럼 연속값), `steps`(밀도 같은 이산 선택), `toggle`(켬·끔)이다. 말로 고르기 어려운 값을 우선한다.
@@ -31,7 +31,7 @@ three.js·WebGL·canvas·픽셀아트·셰이더처럼 요소를 고를 수 없�
 5. 고른 값을 코드 상수로 굳히고 패널 파일과 동적 import를 삭제한다. 프로덕션 빌드를 만들어 패널 코드와 문자열이 번들에 없는지 검색한다.
 6. 스크린샷을 떠 visual 비평을 다시 받는다.
 
-편집 가능한 예제: [`docs/design/final-tuning-demo-panel.html`](../../../../../docs/design/final-tuning-demo-panel.html)
+편집 가능한 예제: [`assets/final-tuning-demo-panel.html`](../assets/final-tuning-demo-panel.html) (hostname 검사는 데모용이다. 실제 프로젝트는 위 3번의 빌드 시점 분기를 쓴다)
 
 three.js 장면이면 `nereus-3d:threejs`는 이 절차를 가리키기만 하고 규칙을 따로 갖지 않는다.
 

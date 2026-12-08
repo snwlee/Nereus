@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const read = (file: string) => readFileSync(file, "utf8");
 const skill = read("plugins/nereus/skills/design/SKILL.md");
@@ -29,14 +30,28 @@ it("경로 B: DOM 밖 결과물은 개발 전용 임시 패널 2~6개 값, 상�
 
 it("threejs 스킬은 규칙을 복제하지 않고 design 경로 B 만 가리킨다", () => {
   const three = read("plugins/nereus-3d/skills/threejs/SKILL.md");
-  expect(three).toContain("design/references/final-tuning.md");
-  expect(three).not.toContain("lil-gui");
+  expect(three).toContain("nereus:design");
+  expect(three).toContain("references/final-tuning.md");
+  expect(three).not.toContain("range");
 });
 
 it("예제 패널은 개발 호스트에서만 만들어지고 값은 한 객체로 모은다", () => {
-  const demo = read("docs/design/final-tuning-demo-panel.html");
+  const demo = read("plugins/nereus/skills/design/assets/final-tuning-demo-panel.html");
   expect(demo).toContain("const tuning");
-  expect(demo).toMatch(/location\.hostname === "localhost"/);
+  expect(demo).toContain('"localhost"');
   expect(demo).not.toMatch(/<script src=/);
   expect(ref).toContain("final-tuning-demo-panel.html");
+});
+
+it("final-tuning 의 상대 링크는 실제 파일로 풀린다", () => {
+  const dir = "plugins/nereus/skills/design/references";
+  const links = [...ref.matchAll(/\]\(([^)#]+)\)/g)].map((m) => m[1]);
+  expect(links.length).toBeGreaterThan(0);
+  for (const l of links) expect(existsSync(resolve(dir, l))).toBe(true);
+});
+
+it("예제 스크립트는 문법 오류 없이 컴파일된다", () => {
+  const demo = read("plugins/nereus/skills/design/assets/final-tuning-demo-panel.html");
+  const code = demo.match(/<script>([\s\S]*?)<\/script>/)![1];
+  expect(() => new Function(code)).not.toThrow();
 });
