@@ -59,17 +59,17 @@ Stitch 프롬프트는 외부(Google)로 나간다. 출시 전 기밀·고객 �
     "stitch": {
       "type": "http",
       "url": "https://stitch.googleapis.com/mcp",
-      "headersHelper": "node \"$HOME/.claude/plugins/cache/nereus/nereus/<버전>/skills/design/scripts/stitch-headers.mjs\" headers"
+      "headersHelper": "node \"<nereus 설치 경로>/skills/design/scripts/stitch-headers.mjs\" headers"
     }
   }
 }
 ```
 
-`<버전>` 은 설치된 nereus 버전이다(업그레이드 뒤에는 경로를 다시 맞춘다). 헬퍼 명령에도 `STITCH_API_KEY_FILE=<키 파일 경로>` 를 앞에 붙인다. `STITCH_API_KEY_FILE` 은 MCP 클라이언트가 헬퍼를 띄울 때 환경에 없을 수 있다. 헬퍼 명령 앞에 키 파일 **경로**를 지정한다(`creds_where` 로 확인한 경로이며 값이 아니다): `STITCH_API_KEY_FILE=<경로> node ...`. 키가 없으면 헬퍼가 종료코드 3 으로 끝난다. 이 서버를 등록하기 전에 `status` 로 먼저 확인하고, 키가 없으면 등록하지 않는다.
+`<nereus 설치 경로>` 는 설치된 nereus 플러그인 디렉터리의 절대 경로다(버전이 경로에 들어 있으면 업그레이드 뒤 다시 맞춘다). 헬퍼 명령에도 `STITCH_API_KEY_FILE=<키 파일 경로>` 를 앞에 붙인다. `STITCH_API_KEY_FILE` 은 MCP 클라이언트가 헬퍼를 띄울 때 환경에 없을 수 있다. 헬퍼 명령 앞에 키 파일 **경로**를 지정한다(`creds_where` 로 확인한 경로이며 값이 아니다): `STITCH_API_KEY_FILE=<경로> node ...`. 키가 없으면 헬퍼가 종료코드 3 으로 끝난다. 이 서버를 등록하기 전에 `status` 로 먼저 확인하고, 키가 없으면 등록하지 않는다.
 
 ### Codex
 
-`~/.codex/config.toml`:
+Codex 의 사용자 설정 파일(config.toml)에 추가한다:
 
 ```toml
 [mcp_servers.stitch]
