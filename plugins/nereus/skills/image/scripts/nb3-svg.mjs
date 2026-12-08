@@ -30,6 +30,9 @@ const PRICE = Object.freeze({
 });
 const SVG_TEXT_TOKEN_BUDGET = 16_000; // SVG 본문 출력 상한 가정(상한 추정용)
 const INPUT_IMAGE_TOKENS = 1120;
+const SAFETY_MULTIPLIER = 1.5; // thinking 토큰·레이어 과금 미공개분 여유. 그래도 보장은 아니다
+const MAX_APPROVAL_RATIO = 2;    // 승인 금액이 예상의 2배를 넘으면 오입력으로 보고 막는다
+const REQUEST_TIMEOUT_MS = 300_000; // 레이어 분해는 5분 이상 걸릴 수 있다(문서 권장)
 const MIN_LAYERS = 3;
 const MAX_LAYERS = 6;
 
@@ -48,7 +51,7 @@ function parseLayers(layers = 4) {
 }
 
 /**
- * 예상 비용(상한 추정). 레이어별 과금은 문서에 없다 → 레이어 PNG 와 미리보기를 전부 이미지로 치고,
+ * 예상 비용(여유를 둔 추정 — 상한 보장 아님). 레이어별 과금은 문서에 없다 → 레이어 PNG 와 미리보기를 전부 이미지로 치고,
  * SVG 본문은 텍스트 출력 토큰 상한으로 더한다. 첫 청구서가 실제값이다.
  */
 export function estimateCost({ size = "1K", layers = 4, inputImages = 0 } = {}) {
@@ -58,11 +61,11 @@ export function estimateCost({ size = "1K", layers = 4, inputImages = 0 } = {}) 
   const imageUsd = images * PRICE.perImage[sz];
   const textUsd = (SVG_TEXT_TOKEN_BUDGET / 1e6) * PRICE.textOutPerM;
   const inputUsd = ((inputImages * INPUT_IMAGE_TOKENS) / 1e6) * PRICE.inputPerM;
-  const usd = Math.ceil((imageUsd + textUsd + inputUsd) * 1e4 - 1e-6) / 1e4;
+  const usd = Math.ceil((imageUsd + textUsd + inputUsd) * SAFETY_MULTIPLIER * 1e4 - 1e-6) / 1e4;
   return {
     usd, model: MODEL, size: sz, layers: n,
     breakdown: { images, imageUsd: round4(imageUsd), svgTextUsd: round4(textUsd), inputUsd: round4(inputUsd) },
-    note: `상한 추정. SVG 레이어 과금은 문서에 별도 요율이 없다(텍스트 $${PRICE.textOutPerM}/1M·이미지 $${PRICE.imageOutPerM}/1M 공유). 요금 확인일 ${PRICING_CHECKED}.`,
+    note: `대략 추정(×${SAFETY_MULTIPLIER} 여유, 상한 보장 아님; thinking 토큰·레이어별 과금은 문서에 없다). SVG 레이어 과금은 문서에 별도 요율이 없다(텍스트 $${PRICE.textOutPerM}/1M·이미지 $${PRICE.imageOutPerM}/1M 공유). 요금 확인일 ${PRICING_CHECKED}.`,
   };
 }
 
@@ -73,6 +76,7 @@ function checkGate(estimate, approvedUsd) {
     return { ok: false, reason: `승인 금액이 없다. 예상 비용 $${estimate.usd} 을 사용자에게 보여 주고 승인받은 뒤 --approve-usd ${estimate.usd} 로 다시 실행한다.` };
   }
   if (a < estimate.usd) return { ok: false, reason: `승인 금액 $${a} 이 예상 비용 $${estimate.usd} 보다 작다. 생성하지 않는다.` };
+  if (a > estimate.usd * MAX_APPROVAL_RATIO) return { ok: false, reason: `승인 금액 $${a} 이 예상 비용 $${estimate.usd} 의 ${MAX_APPROVAL_RATIO}배를 넘는다. 오입력으로 보고 막는다 — 사용자가 승인한 금액을 그대로 쓴다.` };
   return { ok: true };
 }
 
@@ -147,8 +151,11 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === "--json") o.json = true;
-    else if (a === "--file") o.files.push(argv[++i]);
-    else if (a.startsWith("--")) o[a.slice(2)] = argv[++i];
+    else if (a.startsWith("--")) {
+      const v = argv[++i];
+      if (v === undefined) throw new Error(`${a} 에 값이 없다`);
+      if (a === "--file") o.files.push(v); else o[a.slice(2)] = v;
+    }
     else o._.push(a);
   }
   return o;
@@ -156,7 +163,8 @@ function parseArgs(argv) {
 
 /** 테스트에서 fetch·env·출력을 주입한다. 실제 호출은 여기서만 일어난다. */
 export async function main(argv, { env = process.env, fetchImpl = globalThis.fetch, log = console.log, err = console.error, readFile } = {}) {
-  const args = parseArgs(argv);
+  let args;
+  try { args = parseArgs(argv); } catch (e) { err(`[nb3-svg] ${e.message}`); return EXIT.USAGE; }
   const cmd = args._[0];
   try {
     const est = (cmd === "estimate" || cmd === "generate")
@@ -179,16 +187,22 @@ export async function main(argv, { env = process.env, fetchImpl = globalThis.fet
     if (!key) { err(NO_KEY_GUIDE); return EXIT.NO_KEY; }
 
     try {
+      const name = args.name ?? "nb3";
+      if (!/^[A-Za-z0-9._-]+$/.test(name) || name.startsWith(".")) throw new Error(`--name 은 영문·숫자·._- 만 쓴다: ${name}`);
       const req = buildRequest({ prompt: args.prompt, size: args.size, layers: args.layers, files: args.files, key, readFile });
-      const res = await fetchImpl(req.url, { method: req.method, headers: req.headers, body: req.body });
-      if (!res.ok) { err(`[nb3-svg] 요청이 거부됐다 (HTTP ${res.status}): ${redact((await res.text()).slice(0, 300), key)}`); return EXIT.FAILED; }
-      const parsed = extractOutputs(await res.json());
+      const res = await fetchImpl(req.url, { method: req.method, headers: req.headers, body: req.body, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+      if (!res.ok) { err(`[nb3-svg] 요청이 거부됐다 (HTTP ${res.status}): ${redact(await res.text(), key).slice(0, 300)}`); return EXIT.FAILED; }
+      const body = await res.json();
+      const parsed = extractOutputs(body);
       if (!parsed.svg && parsed.images.length === 0) {
-        err("[nb3-svg] 응답에서 SVG·이미지를 찾지 못했다. 응답 구조가 문서와 다를 수 있다 — 이 결과를 성공으로 보고하지 않는다.");
+        const raw = path.resolve(args.out ?? ".", `${name}_raw-response.json`);
+        fs.mkdirSync(path.dirname(raw), { recursive: true });
+        fs.writeFileSync(raw, redact(JSON.stringify(body), key)); // 이미 과금됐을 수 있다 — 응답을 버리지 않는다
+        err(`[nb3-svg] 응답에서 SVG·이미지를 찾지 못했다. 응답 구조가 문서와 다를 수 있다 — 원본을 ${raw} 에 남겼다(과금됐을 수 있음). 성공으로 보고하지 않는다.`);
         return EXIT.FAILED;
       }
+      if (!parsed.svg) err("[nb3-svg] 경고: SVG 없이 이미지만 왔다. 레이어 PNG 만 저장한다.");
       const dir = path.resolve(args.out ?? ".");
-      const name = args.name ?? "nb3";
       fs.mkdirSync(dir, { recursive: true });
       const saved = [];
       if (parsed.svg) { const f = path.join(dir, `${name}.svg`); fs.writeFileSync(f, parsed.svg); saved.push(f); }

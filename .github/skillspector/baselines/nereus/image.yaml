@@ -54,7 +54,7 @@ fingerprints:
   rule_id: TT4
   file: scripts/gemini_cli.py
   reason: 저장된 세션 쿠키로 Gemini 웹에 요청하는 흐름 — gemini-web 경로의 핵심 동작.
-- hash: sha256:beeca82868984ff7d45f70bfae66dc3616b4fb2a52dae76d719d092f2998dc68
+- hash: sha256:528fc2b5700e0a0e131561b054f61c499bb3802d95bf228fd4ea6a5343261345
   rule_id: LP3
   file: SKILL.md
   reason: Claude Code 스킬 프런트매터에 allowed-tools 를 두지 않는 저장소 관례. 권한은 하네스 권한 모드가 정한다.
@@ -114,22 +114,22 @@ fingerprints:
   file: scripts/gemini_cli.py
   reason: Gemini 웹세션 쿠키를 사용자 본인 Chrome/Keychain 에서 읽는 것이 gemini-web 경로의 목적이다(SKILL.md
     에 문서화). 의도된 동작.
-- hash: sha256:9aedd4474331c012caa6cee0b238aea7cd45951759deb7481b833526e0f9698a
+- hash: sha256:c3175a78453ca1be449a21741d884337974e51084961dd0ddd1d58326fbae4a1
   rule_id: AE1
   file: SKILL.md
   reason: nb3-svg.mjs·examples 를 참조 아티팩트로 부분 분석한 커버리지 신호(위협 근거 아님). nb3-svg.mjs 는
     키를 env 로만 받고 출력하지 않으며 승인 게이트 뒤에만 공식 Gemini API 를 호출하는 문서화된 유료 옵트인 경로.
-- hash: sha256:393570c5b932189159118721fe2df3627912cb0bd16b296eeb742058c0f28ac3
+- hash: sha256:1567169edb4baf22ff78aaad3311f88d7049e4e7780d321f06186e9a142c3243
   rule_id: AE1
   file: SKILL.md
   reason: nb3-svg.mjs·examples 를 참조 아티팩트로 부분 분석한 커버리지 신호(위협 근거 아님). nb3-svg.mjs 는
     키를 env 로만 받고 출력하지 않으며 승인 게이트 뒤에만 공식 Gemini API 를 호출하는 문서화된 유료 옵트인 경로.
-- hash: sha256:0153d9debe72e7581663459ce04f3690b05995601b588233be45e7f8ec0d3f84
+- hash: sha256:2131103f3ccb3e290c7adc8f294660fd28a94614291b6c9703344ef112cc6d78
   rule_id: AE1
   file: SKILL.md
   reason: nb3-svg.mjs·examples 를 참조 아티팩트로 부분 분석한 커버리지 신호(위협 근거 아님). nb3-svg.mjs 는
     키를 env 로만 받고 출력하지 않으며 승인 게이트 뒤에만 공식 Gemini API 를 호출하는 문서화된 유료 옵트인 경로.
-- hash: sha256:b9721d1792dd417b490e4478291990dec2f0aae63fc745b5d6091857757e3f96
+- hash: sha256:b425233e7c5b34a4828a9a7bd626daf72dfa894ee1e36acbbd9daaddf643b0ca
   rule_id: AE1
   file: SKILL.md
   reason: nb3-svg.mjs·examples 를 참조 아티팩트로 부분 분석한 커버리지 신호(위협 근거 아님). nb3-svg.mjs 는

@@ -21,7 +21,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/image/scripts/remove_watermark.py" out/ico
 첫 실행 시 venv(`<nereus 설정 디렉터리>/cache/gemini-venv`)를 만들고 `gemini_webapi`, `google-genai`를 설치한다. `browser_cookie3`는 Keychain 프롬프트에 걸리므로 절대 설치하지 않는다.
 
 ## 투명 배경 에셋 (`--transparent[=chroma|rembg] [--bg white|magenta|green]`)
-Gemini는 알파 채널을 내지 못한다. 스킬이 두 단계로 만든다.
+이전 모델은 알파 채널을 내지 못해서 스킬이 두 단계로 만든다. (2026-12-09 실측: 웹 세션이 "fully transparent background" 프롬프트만으로 RGBA PNG 를 내기도 한다 — 아래 Nano Banana 3 절. 그 경로는 스파클 마크가 반투명으로 남고 매번 보장되지 않으니, 알파를 확인해 비면 이 크로마키 경로로 돌아온다.)
 1. 프롬프트에 "단색 순백(또는 지정 색) 배경, 그림자 없음, 피사체 하나, 가장자리 선명, 테두리 미접촉" 조건을 자동으로 붙여 생성.
 2. 로컬에서 배경을 제거해 `<name>_alpha.png`를 추가 저장. 원본도 남긴다.
 
@@ -37,7 +37,7 @@ Gemini는 알파 채널을 내지 못한다. 스킬이 두 단계로 만든다.
 
 ## Nano Banana 3 (2026-12-08 공개) — 무엇이 무료 웹에서 되고 무엇이 API 전용인가
 
-웹 세션 실측(2026-12-09, Orca 내장 브라우저, 무료 계정 — 화면이 모델 이름을 알려 주지 않으므로 "웹 세션이 지금 하는 일"로만 적는다):
+웹 세션 실측(2026-12-09, 기능별 1회 시도라 표본이 작다 — 웹 모델은 예고 없이 바뀔 수 있다. Orca 내장 브라우저, 무료 계정 — 화면이 모델 이름을 알려 주지 않으므로 "웹 세션이 지금 하는 일"로만 적는다):
 
 | 기능 | 웹(무료) | 근거·방법 |
 |---|---|---|
@@ -58,13 +58,13 @@ Gemini는 알파 채널을 내지 못한다. 스킬이 두 단계로 만든다.
 N="${CLAUDE_PLUGIN_ROOT}/skills/image/scripts/nb3-svg.mjs"
 node "$N" estimate --size 1K --layers 4          # 1) 예상 비용(상한) 을 본다 — 키·네트워크 불필요
 # 2) 사용자에게 금액을 보여 주고 승인을 받는다 (승인 없이는 3 이 막힌다)
-node "$N" generate --prompt "..." --size 1K --layers 4 --approve-usd 0.288 --out ./assets --name mark
+node "$N" generate --prompt "..." --size 1K --layers 4 --approve-usd <사용자가 승인한 금액> --out ./assets --name mark
 ```
 - **게이트**: `--approve-usd` 가 예상 비용 이상이 아니면 요청을 보내지 않는다(종료 3). `nereus:video` 처럼 **매 생성 전에** 금액을 보여 주고 승인받는다. 이전 승인은 다음 생성에 이월되지 않는다.
 - **키**: `GEMINI_API_KEY`(또는 `_FILE`)를 CredStore 에 등록하고 `creds_run` 으로 자식 프로세스 env 에만 주입한다. 값을 출력·로그·커밋에 남기지 않는다. 키가 없으면 건너뛰고(종료 4) 안내만 한다 — 발급·등록은 사용자 몫이다.
-- **요금**(공식, 2026-12-09 확인): 1K $0.0336 · 2K $0.0504 · 4K $0.113 · 8K $0.3402 /장, 무료 티어 없음. SVG 는 별도 요율 없이 텍스트 $7.50/1M·이미지 $30/1M 을 공유 → 레이어당 과금이 문서에 없어 추정은 **상한**이다. 요금표는 `nb3-svg.mjs` 한 곳에만 둔다.
+- **요금**(공식, 2026-12-09 확인): 1K $0.0336 · 2K $0.0504 · 4K $0.113 · 8K $0.3402 /장, 무료 티어 없음. SVG 는 별도 요율 없이 텍스트 $7.50/1M·이미지 $30/1M 을 공유 → 레이어당 과금이 문서에 없어 추정은 ×1.5 여유를 둔 **대략값**이다(thinking 토큰·레이어별 과금이 문서에 없어 상한 보장은 못 한다). 예상의 2배를 넘는 승인 금액은 오입력으로 막는다. 사용자가 말한 금액만 `--approve-usd` 에 쓴다. 요금표는 `nb3-svg.mjs` 한 곳에만 둔다.
 - 요청 형식: Interactions API(`POST /v1beta/interactions`, 헤더 `x-goog-api-key`·`Api-Revision: 2026-05-20`). `task: "svg_layering"` 문자열과 응답 구조는 **문서 요약 기준이라 실호출로 확정 전**이다 — 오너 승인 뒤 실제 1건 시험이 남아 있다(테스트는 모킹만 한다).
-- 응답에 SVG·이미지가 없으면 성공으로 보고하지 않는다.
+- 응답에 SVG·이미지가 없으면 성공으로 보고하지 않고, 과금됐을 수 있으니 키를 지운 원본을 `<name>_raw-response.json` 으로 남긴다. 저장한 SVG 는 모델 출력이므로 웹에 넣기 전에 `<script>`·`on*` 속성을 확인한다. 레이어 PNG 번호는 응답 순서이며 평면 미리보기를 포함할 수 있다.
 
 ## 영상·립싱크·오디오는 여기가 아니다 — `nereus:video`
 
