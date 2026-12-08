@@ -71,3 +71,17 @@ describe("switch 라우트", () => {
     expect(hits.some((h) => h.skill === "nereus-game:switch")).toBe(true);
   });
 });
+
+describe("pixelcore 안내 (외부 스킬, 엔진 미포함)", () => {
+  it("asset 스킬이 pixelcore 를 안내하고 Flutter·Unity 에는 쓰지 말라고 한다", () => {
+    const body = fs.readFileSync("plugins/nereus-game/skills/asset/SKILL.md", "utf8");
+    expect(body).toContain("pixelcore");
+    expect(body).toMatch(/Flutter·Unity·로블록스 게임에는 엔진을 쓰지 않는다/);
+  });
+
+  it("픽셀아트 요청이 asset 라우트로 간다", () => {
+    const ext = loadExtensions({ readJson, records });
+    const route = ext.routes.find((r) => r.skill === "nereus-game:asset");
+    expect(new RegExp((route as any).re, "i").test("브라우저용 픽셀아트 루프 만들어줘")).toBe(true);
+  });
+});

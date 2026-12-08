@@ -24,7 +24,7 @@
     {
       "skill": "nereus-game:asset",
       "why": "에셋·스프라이트·모델·사운드",
-      "re": "에셋|스프라이트|타일셋|3d\\s?모델|텍스처|sfx|bgm|사운드"
+      "re": "에셋|스프라이트|타일셋|3d\\s?모델|텍스처|sfx|bgm|사운드|픽셀\\s?아트|픽셀\\s?루프|pixel\\s?art"
     },
     {
       "skill": "nereus-game:balance",
