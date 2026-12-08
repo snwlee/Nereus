@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync, writeFileSync, mkdtempSync, chmodSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdtempSync, chmodSync, mkdirSync, copyFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -64,5 +64,19 @@ describe("stitch-headers.mjs", () => {
     chmodSync(empty, 0o600);
     expect(run(["headers"], { STITCH_API_KEY_FILE: empty }).status).toBe(3);
   });
+  it("공백이 든 경로나 심볼릭 링크로 불러도 실행된다", () => {
+    const dir = mkdtempSync(join(tmpdir(), "stitch sp-"));
+    mkdirSync(join(dir, "a b"));
+    const copy = join(dir, "a b", "stitch-headers.mjs");
+    copyFileSync(CLI, copy);
+    const link = join(dir, "link.mjs");
+    symlinkSync(copy, link);
+    for (const p of [copy, link]) {
+      const r = spawnSync("node", [p, "status"], { encoding: "utf8", env: { PATH: process.env.PATH ?? "" } });
+      expect(r.status).toBe(3);
+      expect(r.stdout).toContain("key-missing");
+    }
+  });
+  it("키 경로가 디렉터리면 거절한다", () => expect(run(["headers"], { STITCH_API_KEY_FILE: tmpdir() }).status).toBe(3));
   it("알 수 없는 모드는 2", () => expect(run(["x"], {}).status).toBe(2));
 });

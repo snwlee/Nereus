@@ -39,7 +39,12 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/design/scripts/stitch-headers.mjs" status   #
 Google 의 Stitch 확장 안내는 MCP 사용을 무료로 설명하지만, 월 생성 한도는 공식 문서로 확정되지 않았고 유료 플랜이 예고되어 있다. 그래서:
 
 - 과금·유료 한도·크레딧 차감이 **화면이나 응답에 보이면** 생성 호출 전에 멈추고 오너에게 비용 승인을 받는다. 승인 전에는 생성 도구를 호출하지 않는다.
+- 생성 중 한도·결제 오류(402·429 등)가 나오면 즉시 멈추고 오너에게 묻는다.
 - 과금 표시가 없어도 한 세션에서 생성 호출은 필요한 만큼만(후보 3개 이내) 쓴다.
+
+## 보낼 내용
+
+Stitch 프롬프트는 외부(Google)로 나간다. 출시 전 기밀·고객 정보·비공개 제품 세부는 오너 승인 없이 넣지 않는다.
 
 ## MCP 설정
 
@@ -59,7 +64,7 @@ Google 의 Stitch 확장 안내는 MCP 사용을 무료로 설명하지만, 월 
 }
 ```
 
-`<버전>` 은 설치된 nereus 버전이다. 키가 없으면 헬퍼가 종료코드 3 으로 끝난다. 이 서버를 등록하기 전에 `status` 로 먼저 확인하고, 키가 없으면 등록하지 않는다.
+`<버전>` 은 설치된 nereus 버전이다(업그레이드 뒤에는 경로를 다시 맞춘다). 헬퍼 명령에도 `STITCH_API_KEY_FILE=<키 파일 경로>` 를 앞에 붙인다. `STITCH_API_KEY_FILE` 은 MCP 클라이언트가 헬퍼를 띄울 때 환경에 없을 수 있다. 헬퍼 명령 앞에 키 파일 **경로**를 지정한다(`creds_where` 로 확인한 경로이며 값이 아니다): `STITCH_API_KEY_FILE=<경로> node ...`. 키가 없으면 헬퍼가 종료코드 3 으로 끝난다. 이 서버를 등록하기 전에 `status` 로 먼저 확인하고, 키가 없으면 등록하지 않는다.
 
 ### Codex
 
@@ -68,12 +73,14 @@ Google 의 Stitch 확장 안내는 MCP 사용을 무료로 설명하지만, 월 
 ```toml
 [mcp_servers.stitch]
 url = "https://stitch.googleapis.com/mcp"
-http_headers_helper = "node /절대경로/plugins/nereus/skills/design/scripts/stitch-headers.mjs headers"
+http_headers_helper = "STITCH_API_KEY_FILE=<키 파일 경로> node /절대경로/plugins/nereus/skills/design/scripts/stitch-headers.mjs headers"
 ```
 
 `http_headers_helper` 는 헤더 JSON 을 출력하는 로컬 명령이다. 명령줄에 키를 넣지 않는다(프로세스 목록에 보일 수 있다). 헬퍼는 `STITCH_API_KEY_FILE` 만 읽는다. 해당 env 는 CredStore 가 가리키는 파일 경로이며 값이 아니다.
 
 ## 쓰는 순서
+
+연결 값은 SDK 문서 기준이라 공식 페이지로 재확인되지 않았다. 처음 연결한 뒤 도구 목록 조회로 인증이 되는지 확인하고, 안 되면 값을 확정하지 말고 오너에게 알린다.
 
 1. 방향 후보 단계에서 오너가 Stitch 를 원할 때만 시작한다.
 2. `status` 로 키 확인 → 없으면 건너뛰기 안내.

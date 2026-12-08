@@ -3,7 +3,8 @@
 //   node stitch-headers.mjs status   → 키 유무만 출력(값은 출력하지 않는다). 있음 0 / 없음 3
 //   node stitch-headers.mjs headers  → MCP 클라이언트(headersHelper)가 읽는 JSON 한 줄. 없으면 3
 // 키 파일 경로는 환경변수 STITCH_API_KEY_FILE (CredStore 항목 design.stitch-api-key 의 env 이름).
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync, statSync, realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const KEY_FILE_ENV = "STITCH_API_KEY_FILE";
 const HEADER_NAME = "X-Goog-Api-Key";
@@ -41,4 +42,5 @@ function run(argv, env = process.env, out = process.stdout, err = process.stderr
   return 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) process.exitCode = run(process.argv.slice(2));
+const isMain = () => { try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } };
+if (isMain()) process.exitCode = run(process.argv.slice(2));

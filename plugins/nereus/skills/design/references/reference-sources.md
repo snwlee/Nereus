@@ -20,6 +20,8 @@
 | 큐레이션 영감·트렌드 | Muzli | [resource-directory.md](resource-directory.md) | 트렌드는 방향의 근거가 되지 않는다. 제품 맥락에 맞는지가 먼저다. |
 | 텍스트로 읽는 디자인 규칙 | resource-directory.md 의 DESIGN.md 모음 | | 이미지 레퍼런스가 없을 때 보조. |
 
+캡처는 로컬 분석 입력으로만 쓰고 재배포하지 않는다. 이 목록은 2026-12-09 작성 시점 기준이며 각 사이트의 무료 범위·약관은 쓸 때 다시 본다.
+
 ## 절차
 
 1. 제품 맥락을 한 줄로 쓴다(누가·무엇을·어떤 톤). 키워드는 화면 종류와 맥락으로 뽑는다("checkout success", "onboarding stepper").
