@@ -14,13 +14,14 @@ Google Stitch 로 화면 시안을 뽑아 **방향 후보**의 재료로 쓰는 
 | 인증 | API 키를 `X-Goog-Api-Key` 헤더로 보낸다 (OAuth 는 `Authorization: Bearer` + `X-Goog-User-Project`) |
 | 키 발급 | Stitch 앱의 설정에서 API key 를 만든다 — **오너 몫** |
 
-공식 문서 페이지(`stitch.withgoogle.com/docs/mcp/setup`)는 클라이언트 렌더링이라 자동 조회가 막힌다. 위 값은 공식 SDK 문서에서 확인했다. 오너가 Stitch 앱에서 키를 만들 때 메뉴 이름이 다르면 그 화면을 따른다.
+출처: `google-labs-code/stitch-sdk` 의 README(`baseUrl` 기본값)와 `_autodocs/endpoints.md`(인증 헤더). 공식 문서 페이지(`stitch.withgoogle.com/docs/mcp/setup`)는 클라이언트 렌더링이라 자동 조회가 막힌다. 위 값은 공식 SDK 문서에서 확인했다. 오너가 Stitch 앱에서 키를 만들 때 메뉴 이름이 다르면 그 화면을 따른다.
 
 ## 키 — CredStore 에서만
 
-- CredStore 항목: `design.stitch-api-key` (kind `file`, env `STITCH_API_KEY_FILE`). 값은 파일에 있고 이 저장소 어디에도 쓰지 않는다.
+- CredStore 항목: `design.stitch-api-key` (**아직 등록되어 있지 않다 — 오너가 키를 만든 뒤 항목과 파일을 만든다.** 항목이 없으면 키 없음으로 보고 건너뛴다)
+  · (kind `file`, env `STITCH_API_KEY_FILE`). 값은 파일에 있고 이 저장소 어디에도 쓰지 않는다.
 - 상태는 `creds_describe` / `creds_check`(MCP) 로 본다. 값은 반환되지 않는다. 키 값을 읽거나 출력·복사·로그에 남기지 않는다.
-- 헤더는 `scripts/stitch-headers.mjs` 가 키 파일에서 만들어 MCP 클라이언트에만 넘긴다. 파일 권한이 600 이 아니면 거절한다.
+- 헤더는 `scripts/stitch-headers.mjs` 가 키 파일에서 만들어 MCP 클라이언트에만 넘긴다. 파일 권한이 소유자 전용(600·400)이 아니면 거절한다.
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/skills/design/scripts/stitch-headers.mjs" status   # key-present(0) / key-missing(3). 값은 출력하지 않는다
@@ -76,7 +77,7 @@ url = "https://stitch.googleapis.com/mcp"
 http_headers_helper = "STITCH_API_KEY_FILE=<키 파일 경로> node /절대경로/plugins/nereus/skills/design/scripts/stitch-headers.mjs headers"
 ```
 
-`http_headers_helper` 는 헤더 JSON 을 출력하는 로컬 명령이다. 명령줄에 키를 넣지 않는다(프로세스 목록에 보일 수 있다). 헬퍼는 `STITCH_API_KEY_FILE` 만 읽는다. 해당 env 는 CredStore 가 가리키는 파일 경로이며 값이 아니다.
+`http_headers_helper` 는 Codex 설정 스키마(`openai/codex` 의 `codex-rs/config/src/mcp_types.rs`)에 있는 필드이며, 헤더 JSON 을 출력하는 로컬 명령이다. 명령줄에 키를 넣지 않는다(프로세스 목록에 보일 수 있다). 헬퍼는 `STITCH_API_KEY_FILE` 만 읽는다. 해당 env 는 CredStore 가 가리키는 파일 경로이며 값이 아니다.
 
 ## 쓰는 순서
 
