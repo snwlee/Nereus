@@ -69,3 +69,26 @@ README 의 벤치마크(anydoc 81점, markitdown 65점)는 **Firecrawl 이 직�
 `docs/research/<YYYY-MM-DD>-<slug>.md`:
 1. 요약(3줄) 2. 질문과 답 3. 비교표 4. 추천 하나 + 이유 + 리스크 5. 출처 목록.
 그 다음 `nereus:pdf --template research`로 같은 이름의 PDF.
+
+## 5. 옵트인 — 출처를 NotebookLM 노트북에 넣기 (선택)
+
+보고서를 쓴 **뒤에** 사용자가 원할 때만 한다("노트북에 넣어줘", "오디오 개요도"). 묻지 않고 하지 않는다 — 출처가 Google 로 올라가는 외부 행동이다.
+도구는 `notebooklm-py`(MIT, 오픈소스, **비공식 API**). MCP 서버는 붙이지 않고 CLI 만 쓴다.
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/skills/research/scripts/notebooklm.mjs" status      # 설치·로그인 확인
+node "${CLAUDE_PLUGIN_ROOT}/skills/research/scripts/notebooklm.mjs" push --title "<조사 제목>" \
+  --source <URL> --source <URL> ... [--audio docs/research/<slug>.m4a]          # --audio 는 오디오 개요까지(옵트인 안의 옵트인)
+```
+`--source` 는 보고서 출처 목록의 공개 URL 과 로컬 파일이다. 결과 JSON 의 `notebookId`·`added`·`failed` 를 보고서 끝에 한 줄로 적는다.
+
+- **건너뛰기가 기본 안전판이다.** CLI 미설치면 `skipped:true` 와 `fix`(설치 명령), 로그인 전이면 `fix`(`notebooklm login`)가 나온다.
+  그대로 사용자에게 알리고 **보고서는 계속 쓴다**. 로그인은 브라우저에서 사용자가 한 번 해야 한다(2FA 포함) — 대신 해주지 않는다.
+- **비공식 API 라 깨질 수 있다.** 구글이 내부 RPC 를 바꾸면 노트북 생성·소스 추가가 실패한다. 실패(`ok:false`)는 이유와 함께 알리고 넘어간다 — 리서치 결과를 이 단계에 의존시키지 않는다.
+- **무료 한도(Standard, 2026-07-09 문서 기준)**: 노트북 100개 · 노트북당 소스 **50** · 채팅(질의) **50/일** · 오디오 개요 **3/일** · Deep Research 10/월. 유료는 더 크다. 한도를 넘는 출처는 스크립트가 잘라 `rejected` 로 낸다.
+- 쿠키·토큰은 CLI 가 `~/.notebooklm/profiles/*/storage_state.json`(0600)에 둔다. 읽거나 출력하지 않는다. 출력은 `redact` 를 거친다.
+- 내부 주소(사설·CGNAT·IPv6 ULA·단일 라벨)·`file://`·존재하지 않는 경로는 소스로 넣지 않는다(CLI 는 없는 경로를 텍스트로 넣는다). 로컬 파일은 문서·오디오·이미지 확장자의 일반 파일만, 점파일·키·`~/.notebooklm` 은 거부한다. URL 의 쿼리 문자열은 결과에 싣지 않는다.
+- **백그라운드로 돌린다**(`run_in_background`). 최악 20분 이상 걸릴 수 있어 일반 Bash 제한(2~10분)에 끊긴다. 결과는 `.nereus/research/notebooklm-last.json` 에도 남는다(노트북 id 포함). 소스 추가는 전체 5분 예산, 오디오는 그 뒤 남은 시간이 있을 때만 만든다.
+- 오디오 저장 경로는 프로젝트 안의 상대 경로(.m4a/.mp3/.wav)이고 이미 있는 파일은 덮어쓰지 않는다. 로컬 파일은 프로젝트 루트 안(심볼릭 링크는 실경로로 판정)만, URL 은 자격증명·토큰·서명 쿼리가 없는 공개 URL 만 받는다.
+- (옛) 소스 추가 예산: 넘으면 남은 출처는 `failed` 로 보고하고 멈춘다. 종료 코드는 건너뜀(`skipped`)도 0 이다 — JSON 의 `ok`·`skipped` 로 판단하고, 어느 쪽이든 보고서 작성은 계속한다.
+- 이후 질의(`notebooklm ask -n <id> "…"`)·슬라이드(`generate slide-deck`)는 사용자가 요청할 때 CLI 로 직접 한다.
