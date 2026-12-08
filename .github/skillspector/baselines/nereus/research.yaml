@@ -4,11 +4,11 @@ version: 2
 scanner_version: 2.13.7
 rules: []
 fingerprints:
-- hash: sha256:0df09e867fb4b0d0416abae507768a89d84ff8683a9feb8a9180a5217d473293
+- hash: sha256:0907cf0e165669bc93f57524d790d7d7a77c8d87c898103830537526c69fe195
   rule_id: LP3
   file: SKILL.md
   reason: "Claude Code 스킬 프런트매터에 allowed-tools 를 두지 않는 저장소 관례. 권한은 하네스 권한 모드가 정한다."
-- hash: sha256:71c206b0f62dd68b590e0d448570f8f8c4c85b15d97155248761366e15b557cb
+- hash: sha256:a50e27d26be1809050d443e3396551889a4ad1b30cf11a0db88870bfd2813fcb
   rule_id: AE1
   file: SKILL.md
-  reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 scripts/scrape.mjs 를 부분 분석했다는 커버리지 신호. 위협 근거 없음. 2026-12-03 재생성: 0.32.5 에서 SKILL.md 에 anydoc 절이 추가돼 지문이 바뀌었을 뿐 scrape.mjs 는 그대로다."
+  reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 scripts/scrape.mjs 를 부분 분석했다는 커버리지 신호. 위협 근거 없음. 2026-12-03 재생성: 0.32.5 에서 SKILL.md 에 anydoc 절이 추가돼 지문이 바뀌었을 뿐 scrape.mjs 는 그대로다. 2026-12-09 재생성: 0.35.0 에서 SKILL.md 에 NotebookLM 옵트인 절(§5)이 추가돼 두 지문(LP3·AE1)이 바뀌었을 뿐 지적 내용은 같다."
