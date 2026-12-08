@@ -35,6 +35,37 @@ Gemini는 알파 채널을 내지 못한다. 스킬이 두 단계로 만든다.
 - 단독 실행: `python3 "${CLAUDE_PLUGIN_ROOT}/skills/image/scripts/cutout.py" in.png --method chroma --bg white`
 - macOS에서 rembg 종료 시 onnxruntime mutex 오류가 찍힐 수 있다. 파일은 그 전에 저장되며 무해하다.
 
+## Nano Banana 3 (2026-12-08 공개) — 무엇이 무료 웹에서 되고 무엇이 API 전용인가
+
+웹 세션 실측(2026-12-09, Orca 내장 브라우저, 무료 계정 — 화면이 모델 이름을 알려 주지 않으므로 "웹 세션이 지금 하는 일"로만 적는다):
+
+| 기능 | 웹(무료) | 근거·방법 |
+|---|---|---|
+| 투명 배경 PNG | **된다** | 프롬프트에 "fully transparent background" — RGBA PNG 가 내려온다(알파 79% 0). 우하단 스파클 마크는 반투명으로 남는다. [예제](examples/nb3-web-transparent.png) |
+| 객체 단위 편집 | **된다** | 원본을 첨부하고 "바꿀 것 하나 + 나머지는 그대로". 코 색만 바꿨고 변경 픽셀 0.16%. [전](examples/nb3-web-edit-before.png)→[후](examples/nb3-web-edit-after.png) |
+| 캐릭터 일관성 | **첨부 참조로 된다** | 같은 캐릭터를 첨부하고 새 포즈를 요청 — 스타일·색·비율 유지. 보장은 아니니 결과를 눈으로 확인 |
+| 업스케일(2K·4K·8K) | **웹 미확인 → API 전용** | `image_config.task: "upscale"`. 무료 경로에서 시도하지 않는다 |
+| 마스크 편집·레이어 분해·**SVG**(이름 붙은 레이어·편집 가능 텍스트) | **API 전용(유료)** | 아래 SVG 옵트인 |
+
+웹 경로는 평소대로 `gemini-web` 스킬(Orca 브라우저)로 돌린다. 편집 프롬프트 요령: 바꿀 것 하나만 말하고 "그 밖은 전부 그대로(same background, same framing)"를 붙인다.
+
+## 유료 SVG 옵트인 (`gemini-nano-banana-3`) — 기본 경로가 아니다
+
+레이어가 이름으로 나뉘고 텍스트가 편집 가능한 **SVG** 는 웹에서 안 된다. 그때만, **사용자가 비용을 승인했을 때만** 쓴다.
+무료 웹 경로로 되는 일(투명 PNG·객체 편집)을 이쪽으로 돌리지 않는다.
+
+```bash
+N="${CLAUDE_PLUGIN_ROOT}/skills/image/scripts/nb3-svg.mjs"
+node "$N" estimate --size 1K --layers 4          # 1) 예상 비용(상한) 을 본다 — 키·네트워크 불필요
+# 2) 사용자에게 금액을 보여 주고 승인을 받는다 (승인 없이는 3 이 막힌다)
+node "$N" generate --prompt "..." --size 1K --layers 4 --approve-usd 0.288 --out ./assets --name mark
+```
+- **게이트**: `--approve-usd` 가 예상 비용 이상이 아니면 요청을 보내지 않는다(종료 3). `nereus:video` 처럼 **매 생성 전에** 금액을 보여 주고 승인받는다. 이전 승인은 다음 생성에 이월되지 않는다.
+- **키**: `GEMINI_API_KEY`(또는 `_FILE`)를 CredStore 에 등록하고 `creds_run` 으로 자식 프로세스 env 에만 주입한다. 값을 출력·로그·커밋에 남기지 않는다. 키가 없으면 건너뛰고(종료 4) 안내만 한다 — 발급·등록은 사용자 몫이다.
+- **요금**(공식, 2026-12-09 확인): 1K $0.0336 · 2K $0.0504 · 4K $0.113 · 8K $0.3402 /장, 무료 티어 없음. SVG 는 별도 요율 없이 텍스트 $7.50/1M·이미지 $30/1M 을 공유 → 레이어당 과금이 문서에 없어 추정은 **상한**이다. 요금표는 `nb3-svg.mjs` 한 곳에만 둔다.
+- 요청 형식: Interactions API(`POST /v1beta/interactions`, 헤더 `x-goog-api-key`·`Api-Revision: 2026-05-20`). `task: "svg_layering"` 문자열과 응답 구조는 **문서 요약 기준이라 실호출로 확정 전**이다 — 오너 승인 뒤 실제 1건 시험이 남아 있다(테스트는 모킹만 한다).
+- 응답에 SVG·이미지가 없으면 성공으로 보고하지 않는다.
+
 ## 영상·립싱크·오디오는 여기가 아니다 — `nereus:video`
 
 Gemini 웹세션은 **이미지만** 만든다. 텍스트→영상·이미지→영상·립싱크·음악은
