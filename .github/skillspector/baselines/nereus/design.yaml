@@ -4,7 +4,7 @@ version: 2
 scanner_version: 2.13.7
 rules: []
 fingerprints:
-- hash: sha256:be4d1ca44002c811d857af0afcb632b82265667c4245fba73c43ff988e5e0869
+- hash: sha256:7593dc57fb29d780d53a5458951ae41687f6239c04b34545153f66a244b0cad4
   rule_id: LP3
   file: SKILL.md
   reason: "Claude Code 스킬 프런트매터에 allowed-tools 를 두지 않는 저장소 관례. 권한은 하네스 권한 모드가 정한다."
@@ -12,7 +12,11 @@ fingerprints:
   rule_id: RA2
   file: scripts/design-system.mjs
   reason: "세션·설정 지속성 안내 문구(설치 안내, 사용자 본인 인증 절차)를 패턴이 잡았다. 문서 텍스트 오탐."
-- hash: sha256:f6b74dd9c0ccbb5532a0905d6d9c087618c7747009c960ffab939901399f9745
+- hash: sha256:a31cf5c5d07945ba610f4d39911604d26a859bdc44535718bf3eb7422549dbfc
   rule_id: AE1
   file: SKILL.md
-  reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 스크립트를 부분 분석했다는 커버리지 신호. 위협 근거 없음."
+  reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 스크립트(design-feedback.mjs·stitch-headers.mjs 등)를 부분 분석했다는 커버리지 신호. stitch-headers.mjs 는 키 파일 경로를 env 로 받아 읽는 동적 경로 때문이며 값은 stdout 의 헤더 JSON 외에 내보내지 않는다. 위협 근거 없음."
+- hash: sha256:4b47e8ad9d8a369f2c205941c94d35e11e9f313b72fef5c69646e9cdff274983
+  rule_id: AE1
+  file: SKILL.md
+  reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 스크립트(design-feedback.mjs·stitch-headers.mjs 등)를 부분 분석했다는 커버리지 신호. stitch-headers.mjs 는 키 파일 경로를 env 로 받아 읽는 동적 경로 때문이며 값은 stdout 의 헤더 JSON 외에 내보내지 않는다. 위협 근거 없음."
