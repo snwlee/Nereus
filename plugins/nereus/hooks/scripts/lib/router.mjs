@@ -18,7 +18,7 @@ export const ROUTES = Object.freeze([
   { skill: "nereus:e2e", why: "사용자 흐름 E2E", re: /(e2e|엔드투엔드|end.to.end|사용자\s?흐름|플로우\s?테스트|playwright|patrol|시나리오\s?테스트)/i },
   { skill: "nereus:review", why: "코드 리뷰·검토", re: /(리뷰|코드\s?검토|검토해\s?줘|검토해$|점검해|review|보안\s?(점검|검토|리뷰))/i },
   { skill: "nereus:finish", why: "완료·커밋·마무리", re: /(마무리|끝내|완료\s?처리|커밋(하|해)|푸시(하|해)|정리해\s?줘|pr\s?(만들|올려)|배포\s?준비)/i },
-  { skill: "nereus:research", why: "시장·기술 조사", re: /(조사(해|를)|리서치|비교(해|해줘)|시장\s?분석|경쟁(사|자)|research|벤치마킹)/i },
+  { skill: "nereus:research", why: "시장·기술 조사", re: /(조사(해|를)|리서치|비교(해|해줘)|시장\s?분석|경쟁(사|자)|research|벤치마킹|notebook\s?lm|노트북\s?lm|(노트북|notebook).{0,12}오디오\s?개요)/i },
   { skill: "nereus:image", why: "이미지·아이콘 생성", re: /(이미지\s?(만들|생성)|아이콘|배너|썸네일|일러스트|목업\s?이미지|스토어\s?아트)/i },
   // 효과음은 무료 우선(합성 → 공개 라이선스 검색)이라 sfx 가 먼저 받는다. 유료 생성은 sfx 가 video 로 넘긴다.
   { skill: "nereus:sfx", why: "영상 효과음 — 합성·무료 검색·배치·크레딧", re: /(효과음\s?(을|를)?\s?(넣|붙|깔|찾|입혀|만들|생성|골라)|사운드\s?이펙트|\bsfx\b|sound\s?effects?)/i },
