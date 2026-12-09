@@ -158,6 +158,11 @@ nereus 는 MCP 서버 하나를 제공한다 — `context7`. 브라우저는 MCP
 | `plugin:nereus:browser` | 스크린샷·Lighthouse·콘솔 로그 → **nereus:design 의 렌더 라운드**, qa 의 브라우저 검증, seo 감사가 막힌다 |
 | `plugin:nereus:context7` | 라이브러리 버전별 문서 조회. common 규칙 5번(기억으로 API 쓰지 않기)의 근거가 사라진다 |
 
+**claude.ai 커넥터(로그인 안 된 것 등)도 같은 키로 끈다** — 이름은 `claude.ai <표시이름>` 이고 객체 형식이다(2026-12-09 실측, `claude mcp list` 에서 빠짐). 되돌리려면 항목을 지우고 백업(`settings.json.pre-*`)과 비교한다.
+```json
+{ "deniedMcpServers": [{ "serverName": "claude.ai Asana" }, { "serverName": "claude.ai Slack" }] }
+```
+
 `.mcp.json` 쪽에서 이미 해둔 것: 버전 고정(`@latest` 금지 — 세션마다 레지스트리 조회 + `~/.npm/_npx` 무한 증식), `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1`(텔레메트리 watchdog 자식 프로세스 제거, 실측 51MB/서버).
 
 ### 선택 MCP — OpenSEO (키워드 실측)

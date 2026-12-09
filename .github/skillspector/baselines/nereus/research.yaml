@@ -4,11 +4,23 @@ version: 2
 scanner_version: 2.13.7
 rules: []
 fingerprints:
-- hash: sha256:0df09e867fb4b0d0416abae507768a89d84ff8683a9feb8a9180a5217d473293
+- hash: sha256:00d6cccd24e889ef2cfb4e934dd4ec4f64ae9282fdcef3fff3891bb54be838d6
   rule_id: LP3
   file: SKILL.md
   reason: "Claude Code 스킬 프런트매터에 allowed-tools 를 두지 않는 저장소 관례. 권한은 하네스 권한 모드가 정한다."
-- hash: sha256:71c206b0f62dd68b590e0d448570f8f8c4c85b15d97155248761366e15b557cb
+- hash: sha256:f6801336cebc5a1c9303b442cd11a3f458acf4b9de05ee2b2448720526fbd6dd
+  rule_id: E1
+  file: SKILL.md
+  reason: "SKILL.md §2.15 가 문서화한 외부 API 호출(Monid, api.monid.ai). 옵트인·무료 허용 목록·로컬 한도 카운터·과금 신호 잠금으로 통제한다. 2026-12-09 검토."
+- hash: sha256:ade7698065bc783ea19fb7dcb8cefb72a672ea2e8c6b1a15df1acbab7f7f6f3e
   rule_id: AE1
   file: SKILL.md
-  reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 scripts/scrape.mjs 를 부분 분석했다는 커버리지 신호. 위협 근거 없음. 2026-12-03 재생성: 0.32.5 에서 SKILL.md 에 anydoc 절이 추가돼 지문이 바뀌었을 뿐 scrape.mjs 는 그대로다."
+  reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 scripts/scrape.mjs·monid.mjs 를 부분 분석했다는 커버리지 신호. 위협 근거 없음 — monid.mjs 는 /free/ 허용 목록·한도 카운터·주입 방어 테스트(tests/skills/research-monid.test.ts)로 검토했다. 2026-12-09 재생성: SKILL.md 에 Monid 절이 추가돼 지문이 바뀌었다."
+- hash: sha256:cb21f2cf75d3ee40b109b4f4d7d9c8e03a1f9c09825af117a301ef872fe96925
+  rule_id: AE1
+  file: SKILL.md
+  reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 scripts/scrape.mjs·monid.mjs 를 부분 분석했다는 커버리지 신호. 위협 근거 없음 — monid.mjs 는 /free/ 허용 목록·한도 카운터·주입 방어 테스트(tests/skills/research-monid.test.ts)로 검토했다. 2026-12-09 재생성: SKILL.md 에 Monid 절이 추가돼 지문이 바뀌었다."
+- hash: sha256:ccacaf8f78c69314374be7ff58dab906ce195686437533e971c4490f6c9b7e95
+  rule_id: AE1
+  file: SKILL.md
+  reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 scripts/scrape.mjs·monid.mjs 를 부분 분석했다는 커버리지 신호. 위협 근거 없음 — monid.mjs 는 /free/ 허용 목록·한도 카운터·주입 방어 테스트(tests/skills/research-monid.test.ts)로 검토했다. 2026-12-09 재생성: SKILL.md 에 Monid 절이 추가돼 지문이 바뀌었다."
