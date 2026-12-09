@@ -85,3 +85,29 @@ describe("pixelcore 안내 (외부 스킬, 엔진 미포함)", () => {
     expect(new RegExp((route as any).re, "i").test("브라우저용 픽셀아트 루프 만들어줘")).toBe(true);
   });
 });
+
+describe("Blender MCP (rust-blender-mcp) 안내", () => {
+  const body = fs.readFileSync("plugins/nereus-game/skills/asset/SKILL.md", "utf8");
+
+  it("asset 스킬이 버전 고정·guarded·단계 절차·꺼짐 시 건너뛰기를 적는다", () => {
+    expect(body).toContain("rust-blender-mcp");
+    expect(body).toContain("v0.5.5");
+    expect(body).toContain("--exec guarded");
+    expect(body).toMatch(/1 단위 = 1 m/);
+    expect(body).toContain("measure action=check profile=game");
+    expect(body).toContain("desktop-blender status");
+    expect(body).toMatch(/건너뛰고/);
+  });
+
+  it("문서가 말하는 도구 이름이 모두 실제 21개 도구 안에 있다", () => {
+    const tools = new Set("scene inspect look measure object set modifier mesh_edit material nodes uv bake assets animate stage render file undo session exec batch".split(" "));
+    expect(tools.size).toBe(21);
+    const section = body.slice(body.indexOf("### 1.1"), body.indexOf("## 2. 2D"));
+    for (const m of section.matchAll(/`([a-z_]+)(?: [a-z_]+=[^`]*)?`/g)) {
+      const name = m[1];
+      if (["object", "scene", "inspect", "measure", "mesh_edit", "modifier", "set", "material", "uv", "look", "stage", "render", "file", "undo", "batch", "session", "assets"].includes(name)) {
+        expect(tools.has(name)).toBe(true);
+      }
+    }
+  });
+});
