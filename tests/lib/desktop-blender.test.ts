@@ -12,7 +12,7 @@ import {
   DEFAULTS,
 } from "../../plugins/nereus-game/lib/desktop-blender/desktop-blender.mjs";
 
-const PS1 = "plugins/nereus-game/lib/desktop-blender/blender-hold.ps1";
+const PS1 = "plugins/nereus-game/lib/desktop-blender/desktop/blender-hold.ps1";
 
 describe("exec 정책", () => {
   it("full 은 받지 않고 모르는 값은 guarded", () => {
@@ -106,5 +106,34 @@ describe("blender-hold.ps1 불변식", () => {
 
   it("Blender 4.2 미만을 거부한다", () => {
     expect(body).toMatch(/-lt 402/);
+  });
+});
+
+describe("setup-desktop.ps1 / 예제 / 준비 스크립트", () => {
+  const dir = "plugins/nereus-game/lib/desktop-blender";
+  const setup = fs.readFileSync(`${dir}/desktop/setup-desktop.ps1`, "utf8");
+
+  it("ASCII 전용이고 두 다운로드를 sha256 으로 검증한다", () => {
+    expect(/[^\x20-\x7e\t\r\n]/.test(setup)).toBe(false);
+    expect(setup).toContain("Get-FileHash");
+    expect(setup).toMatch(/\$McpVer = "0\.5\.5"/);
+    expect(setup).toContain("198bd78e625f1daf14a9ffb34d6f8d6f6365b4c025356a1f6196abb02b4eb036");
+    expect(setup).toContain("282b9bfc14065d6341c0d70d83992f80bde09d99e0099bff260c94bbec93803d");
+  });
+
+  it("브리지 dll 이 없으면 검증 안 된 자동 다운로드로 가지 않고 멈춘다", () => {
+    expect(setup).toMatch(/bmcp_bridge\.dll.*throw/);
+  });
+
+  it("doctor 를 guarded 로 돌린다", () => {
+    expect(setup).toContain("--exec guarded");
+  });
+
+  it("예제가 예산·UV·스케일·glb·렌더를 검증하고 준비 스크립트는 꺼짐에 75 로 끝난다", () => {
+    const ex = fs.readFileSync(`${dir}/desktop/example_crate.py`, "utf8");
+    for (const k of ["BUDGET_TRIS", "smart_project", "export_scene.gltf", "render.render", "SIZE_M"]) expect(ex).toContain(k);
+    const sh = fs.readFileSync(`${dir}/desktop-blender-setup.sh`, "utf8");
+    expect(sh).toContain("exit 75");
+    expect(sh).toContain("GPU busy");
   });
 });

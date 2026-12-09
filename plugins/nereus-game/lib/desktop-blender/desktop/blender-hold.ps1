@@ -35,7 +35,7 @@ if ($verLine -match "Blender (\d+)\.(\d+)") {
   if (([int]$Matches[1] * 100 + [int]$Matches[2]) -lt 402) { Write-Host "BLENDER_TOO_OLD $verLine"; exit 8 }
 }
 
-$dll = Get-ChildItem "$Work\node_modules\@el4cteo\rust-blender-mcp-win32-x64\bin\bmcp_bridge.dll" -ErrorAction SilentlyContinue | Select-Object -First 1
+$dll = Get-ChildItem "$Work\bin\bmcp_bridge.dll" -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $dll) { Write-Host "NO_BRIDGE"; exit 4 }
 
 # Blender imports the bridge as a Python extension module: .pyd copy of the dll, next to a tiny serve script.

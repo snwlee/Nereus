@@ -26,3 +26,13 @@ claude mcp add --scope user blender -- desktop-blender mcp
 Codex: `~/.codex/config.toml` 에 `[mcp_servers.blender]` / `command = "desktop-blender"` / `args = ["mcp"]`.
 환경변수: `DESKTOP_BLENDER_PORT`(기본 19876), `RUST_BLENDER_MCP_BIN`(맥 바이너리 경로), `BMCP_EXEC`(`off`·`guarded` 만 받는다).
 데스크탑이 꺼져 있으면 `mcp`·`status` 모두 종료 코드 75 — 3D 단계를 건너뛴다.
+
+## 데스크탑이 켜진 뒤 (명령 두 개)
+
+```sh
+plugins/nereus-game/lib/desktop-blender/desktop-blender-setup.sh deploy    # Blender 4.5.17 LTS(포터블) + rust-blender-mcp 0.5.5 + 확장 + doctor, 모두 sha256 검증
+plugins/nereus-game/lib/desktop-blender/desktop-blender-setup.sh example   # 큐브 소품 → glb + 렌더 1장을 ./blender-example/ 로
+```
+맥 쪽은 이미 끝나 있다: `~/.local/bin/rust-blender-mcp`(릴리스 x86_64-apple-darwin, sha256 대조, Rosetta), `~/.local/bin/desktop-blender`, Claude Code(`claude mcp add --scope user blender`)·Codex(`~/.codex/config.toml`) 등록.
+이 저장소 머지 후에는 `~/.local/bin/desktop-blender` 링크를 저장소의 같은 파일로 바꾼다(지금은 `~/.local/share/desktop-blender` 사본).
+`example` 은 Blender·에뮬레이터가 이미 돌고 있으면 종료 코드 76 으로 물러난다(GPU 한 번에 하나).
