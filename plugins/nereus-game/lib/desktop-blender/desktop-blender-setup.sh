@@ -20,11 +20,11 @@ deploy() {
 
 example() {
   local busy
-  busy=$(ssh "$HOST" 'Get-Process blender,emulator,qemu-system-x86_64 -ErrorAction SilentlyContinue | Measure-Object | % Count')
+  busy=$(ssh "$HOST" 'Get-Process blender,emulator,qemu-system-x86_64 -ErrorAction SilentlyContinue | Measure-Object | % Count' | tr -d '\r' || true)
   [ "${busy:-0}" = "0" ] || { echo "GPU busy (blender/emulator running); try later"; exit 76; }
-  ssh "$HOST" "powershell -NoProfile -Command \"\$ig='D:\\GameDev\\imagegen\\ig.cmd'; if (Test-Path \$ig) { cmd /c \\\"\$ig unload\\\" | Out-Null }\""
+  ssh "$HOST" 'if (Test-Path D:\GameDev\imagegen\ig.cmd) { cmd /c "D:\GameDev\imagegen\ig.cmd unload" }' >/dev/null || true
   local blender out="$WORK_WIN\\_out\\example"
-  blender=$(ssh "$HOST" "(Get-ChildItem D:\\GameDev\\tools\\blender-*\\blender.exe | Sort-Object FullName -Descending | Select-Object -First 1).FullName" | tr -d '\r')
+  blender=$(ssh "$HOST" "(Get-ChildItem D:\\GameDev\\tools\\blender-*\\blender.exe | Sort-Object FullName -Descending | Select-Object -First 1).FullName" | tr -d '\r' || true)
   ssh "$HOST" "& '$blender' --background --factory-startup --python $TOOLS_WIN\\example_crate.py -- $out" | grep -E '^REPORT|Error|Traceback' || true
   mkdir -p blender-example
   for f in crate.glb crate.png report.json; do scp -q "$HOST:$WORK_SCP/_out/example/$f" blender-example/; done

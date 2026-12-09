@@ -36,3 +36,10 @@ plugins/nereus-game/lib/desktop-blender/desktop-blender-setup.sh example   # 큐
 맥 쪽은 이미 끝나 있다: `~/.local/bin/rust-blender-mcp`(릴리스 x86_64-apple-darwin, sha256 대조, Rosetta), `~/.local/bin/desktop-blender`, Claude Code(`claude mcp add --scope user blender`)·Codex(`~/.codex/config.toml`) 등록.
 이 저장소 머지 후에는 `~/.local/bin/desktop-blender` 링크를 저장소의 같은 파일로 바꾼다(지금은 `~/.local/share/desktop-blender` 사본).
 `example` 은 Blender·에뮬레이터가 이미 돌고 있으면 종료 코드 76 으로 물러난다(GPU 한 번에 하나).
+
+## 실검증 기록 (2026-12-09, 데스크탑 RTX 3080)
+
+- `desktop-blender-setup.sh deploy`: Blender 4.5.17 LTS 포터블 + rust-blender-mcp 0.5.5 설치, 확장 설치, doctor 통과(sha256 두 건 검증).
+- `example`: crate.glb 10.3 KB(108 tris, 0.6 m, UV 0-1), 512px 렌더(EEVEE Next) 회수 확인.
+- MCP 경유(`desktop-blender mcp`, 터널+헤드리스 기동+토큰 환경변수): initialize → 도구 21개 → `scene` 성공. guarded 에서 `os.system` 은 AttributeError 로 롤백(os 는 경로 스텁만 노출). 종료 뒤 Blender 프로세스·인스턴스 파일이 남지 않는다.
+- claude-agent 는 `Get-NetTCPConnection`(CIM) 이 거부되어 포트 점검은 TcpClient 로 한다.

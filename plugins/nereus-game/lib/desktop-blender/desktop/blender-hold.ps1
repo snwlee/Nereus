@@ -41,13 +41,14 @@ if (-not $dll) { Write-Host "NO_BRIDGE"; exit 4 }
 # Blender imports the bridge as a Python extension module: .pyd copy of the dll, next to a tiny serve script.
 $bridgeDir = "$Work\bridge"
 New-Item -ItemType Directory -Force $bridgeDir | Out-Null
-Copy-Item $dll.FullName "$bridgeDir\bmcp_bridge.pyd" -Force
+try { Copy-Item $dll.FullName "$bridgeDir\bmcp_bridge.pyd" -Force -ErrorAction Stop } catch { if (-not (Test-Path "$bridgeDir\bmcp_bridge.pyd")) { throw } }
 $bridgePy = $bridgeDir.Replace("\", "/")
 $script = "$Work\serve.py"
 $py = "import sys`nsys.path.insert(0, r'$bridgePy')`nimport bmcp_bridge`nbmcp_bridge.serve_forever()`n"
 [System.IO.File]::WriteAllText($script, $py, (New-Object System.Text.UTF8Encoding($false)))
 
-$listening = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
+$listening = $false
+try { $c = New-Object System.Net.Sockets.TcpClient; $c.Connect("127.0.0.1", $Port); $listening = $true; $c.Close() } catch { }
 if ($listening) { Write-Host "PORT_BUSY $Port"; exit 7 }
 
 # One GPU user at a time: free the image generation server's VRAM first (it reloads on its next request).
