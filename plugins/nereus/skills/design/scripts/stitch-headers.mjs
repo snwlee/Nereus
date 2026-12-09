@@ -17,7 +17,8 @@ function readStitchKey(env = process.env) {
   const file = env[KEY_FILE_ENV];
   if (!file) return { key: null, reason: `${KEY_FILE_ENV} 미설정` };
   try {
-    const mode = statSync(file).mode & 0o077;
+    // Windows 는 POSIX 권한 비트가 없어 검사하지 않는다(ACL 은 OS 가 정한다).
+    const mode = process.platform === "win32" ? 0 : statSync(file).mode & 0o077;
     if (mode !== 0) return { key: null, reason: "키 파일 권한이 열려 있음(chmod 600 필요)" };
     const key = readFileSync(file, "utf8").trim();
     return key ? { key, reason: null } : { key: null, reason: "키 파일이 비어 있음" };

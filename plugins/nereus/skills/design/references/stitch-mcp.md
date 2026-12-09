@@ -21,7 +21,7 @@ Google Stitch 로 화면 시안을 뽑아 **방향 후보**의 재료로 쓰는 
 - CredStore 항목: `design.stitch-api-key` (**아직 등록되어 있지 않다 — 오너가 키를 만든 뒤 항목과 파일을 만든다.** 항목이 없으면 키 없음으로 보고 건너뛴다)
   · (kind `file`, env `STITCH_API_KEY_FILE`). 값은 파일에 있고 이 저장소 어디에도 쓰지 않는다.
 - 상태는 `creds_describe` / `creds_check`(MCP) 로 본다. 값은 반환되지 않는다. 키 값을 읽거나 출력·복사·로그에 남기지 않는다.
-- 헤더는 `scripts/stitch-headers.mjs` 가 키 파일에서 만들어 MCP 클라이언트에만 넘긴다. 파일 권한이 소유자 전용(600·400)이 아니면 거절한다.
+- 헤더는 `scripts/stitch-headers.mjs` 가 키 파일에서 만들어 MCP 클라이언트에만 넘긴다. 파일 권한이 소유자 전용(600·400)이 아니면 거절한다(Windows 는 권한 비트가 없어 검사하지 않는다).
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/skills/design/scripts/stitch-headers.mjs" status   # key-present(0) / key-missing(3). 값은 출력하지 않는다

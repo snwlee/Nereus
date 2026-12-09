@@ -53,7 +53,7 @@ describe("stitch-headers.mjs", () => {
     const h = run(["headers"], { STITCH_API_KEY_FILE: f });
     expect(JSON.parse(h.stdout)).toEqual({ "X-Goog-Api-Key": "TESTKEY123" });
   });
-  it("권한이 열린 파일·빈 파일은 거절한다", () => {
+  it.skipIf(process.platform === "win32")("권한이 열린 파일·빈 파일은 거절한다", () => {
     const dir = mkdtempSync(join(tmpdir(), "stitch-"));
     const open = join(dir, "open");
     writeFileSync(open, "K");
