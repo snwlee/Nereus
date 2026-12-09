@@ -125,6 +125,10 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/design/scripts/motion-check.mjs" --base main
 CI 등에서 막고 싶으면 `--strict`(지적이 있으면 종료코드 1). 규칙의 출처는 Emil Kowalski 의 공개 원칙이다 —
 사람이 직접 깊게 보려면 동반 스킬 `/review-animations` (에이전트가 스스로 부를 수 없게 설정된 스킬이다).
 
+### 선택 단계 — 마지막 미세조정
+
+렌더 비평 뒤에도 오너가 "어색하다"고 하거나 같은 지적이 2회 이상 반복될 때만 [마지막 미세조정 절차](references/final-tuning.md)를 따른다. 조건이 없으면 이 절차를 건너뛴다. DOM 화면은 impeccable live 모드(변형별 조절값 최대 4개, 화면 위 comments·strokes, 수락값 carbonize 반영)로, three.js·canvas 같은 DOM 밖 결과물은 개발 서버 전용 임시 조절 패널(값 2~6개, 확정 뒤 상수화·프로덕션 제외)로 마무리한다. 끝난 뒤 바뀐 파일은 visual 비평을 다시 받는다.
+
 ### 현황 확인
 ```bash
 node "$D" status            # 종료코드 0=통과, 1=차단

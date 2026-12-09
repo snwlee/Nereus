@@ -4,11 +4,23 @@ version: 2
 scanner_version: 2.13.7
 rules: []
 fingerprints:
-- hash: sha256:0907cf0e165669bc93f57524d790d7d7a77c8d87c898103830537526c69fe195
+- hash: sha256:068bc7499b5e1a10ed276068e37f13e7cc9066898c29cb2e2f7af58f341cb7af
   rule_id: LP3
   file: SKILL.md
   reason: "Claude Code 스킬 프런트매터에 allowed-tools 를 두지 않는 저장소 관례. 권한은 하네스 권한 모드가 정한다."
-- hash: sha256:a50e27d26be1809050d443e3396551889a4ad1b30cf11a0db88870bfd2813fcb
+- hash: sha256:8c9a9e7fdfc2d4ee9f384cdbf824421090a7c3eb4f2dd24e3914bd6b9e02fc4a
+  rule_id: E1
+  file: SKILL.md
+  reason: "SKILL.md §2.15 가 문서화한 외부 API 호출(Monid, api.monid.ai). 옵트인·무료 허용 목록·로컬 한도 카운터·과금 신호 잠금으로 통제한다. 2026-12-09 검토."
+- hash: sha256:63b9364324134912aff1afb7109d9620991790ef6952d6516956b8feed85c2f2
   rule_id: AE1
   file: SKILL.md
-  reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 scripts/scrape.mjs 를 부분 분석했다는 커버리지 신호. 위협 근거 없음. 2026-12-03 재생성: 0.32.5 에서 SKILL.md 에 anydoc 절이 추가돼 지문이 바뀌었을 뿐 scrape.mjs 는 그대로다. 2026-12-09 재생성: 0.35.0 에서 SKILL.md 에 NotebookLM 옵트인 절(§5)이 추가돼 두 지문(LP3·AE1)이 바뀌었을 뿐 지적 내용은 같다."
+  reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 scripts/scrape.mjs·monid.mjs·notebooklm.mjs 를 부분 분석했다는 커버리지 신호. 위협 근거 없음 — monid.mjs 는 /free/ 허용 목록·한도 카운터·주입 방어 테스트(tests/skills/research-monid.test.ts)로 검토했다. 2026-12-09 재생성: SKILL.md 에 Monid 절과 NotebookLM 옵트인 절(§5, notebooklm.mjs)이 추가돼 지문이 바뀌었다."
+- hash: sha256:f5a3ae2975bbffe81a028252e80900e2b406451afd6b8859fa1d397620e51091
+  rule_id: AE1
+  file: SKILL.md
+  reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 scripts/scrape.mjs·monid.mjs·notebooklm.mjs 를 부분 분석했다는 커버리지 신호. 위협 근거 없음 — monid.mjs 는 /free/ 허용 목록·한도 카운터·주입 방어 테스트(tests/skills/research-monid.test.ts)로 검토했다. 2026-12-09 재생성: SKILL.md 에 Monid 절과 NotebookLM 옵트인 절(§5, notebooklm.mjs)이 추가돼 지문이 바뀌었다."
+- hash: sha256:a29fb7d098a6894e32912dbbca9c4e57a16ce832856f50b0d5d409745f45b318
+  rule_id: AE1
+  file: SKILL.md
+  reason: "정적 파서 한계(static_parse_limit)로 SKILL.md 가 가리키는 같은 스킬 안 scripts/scrape.mjs·monid.mjs·notebooklm.mjs 를 부분 분석했다는 커버리지 신호. 위협 근거 없음 — monid.mjs 는 /free/ 허용 목록·한도 카운터·주입 방어 테스트(tests/skills/research-monid.test.ts)로 검토했다. 2026-12-09 재생성: SKILL.md 에 Monid 절과 NotebookLM 옵트인 절(§5, notebooklm.mjs)이 추가돼 지문이 바뀌었다."
