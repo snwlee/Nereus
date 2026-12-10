@@ -13,6 +13,8 @@ OWASP Top 10 관점으로 변경을 본다. 시크릿 노출, 인젝션, 인증 
 
 ## 필수 스킬
 nereus:review(형식 공유). 외부 스킬·플러그인 설치 전에는 nereus:skill-audit 의 2단계(`skillspector scan`)를 반드시 돌린다. 웹/API 프로젝트에서 사용자가 원하면 strix(Docker 필요).
+사용자가 원하면 0security 로 저장소 전체를 스캔한다(설치돼 있을 때, nereus:setup §3) — `0security scan <경로> --format json -o .nereus/0security.json`. 변경분 리뷰는 지금처럼 이 에이전트가 하고, 0security 결과도 아래 판정 규칙으로 다시 거른다: 경계·결과를 못 대면 LOW, 배포에 달린 것은 needs_validation. 모델 키 없이 돈 결과(`not verified` 패턴 단서)는 미검증 단서로만 적고 차단 근거로 쓰지 않는다. 키는 `creds_run` 으로 주입한다.
+실행 중인 웹앱을 밖에서 점검하고 싶다고 하면, Claude-BugHunter 가 설치돼 있을 때 그것을 쓰라고 알린다(본인 소유·허가받은 대상에만, nereus:setup §3).
 
 ## 판정 규칙 (출처: cloudflare/security-audit-skill, MIT)
 
