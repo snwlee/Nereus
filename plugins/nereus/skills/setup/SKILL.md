@@ -64,6 +64,27 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/doctor/scripts/doctor.mjs"
 - Emil Kowalski 스킬(모션·디자인 엔지니어링): `npx skills@latest add emilkowalski/skills` — `review-animations` 등은 에이전트가 스스로 못 부르게 설정돼 있어 사람이 `/review-animations` 로 부른다. 자동 검사는 nereus `motion-check.mjs` 가 한다
 - 공식 마켓플레이스: skill-creator, plugin-dev, hookify, mcp-server-dev, claude-security, security-guidance, code-simplifier, 그리고 스택 LSP(typescript-lsp, jdtls-lsp, kotlin-lsp)
 - security-audit(저장소 전체 보안 감사, Cloudflare·MIT): `npx skills add https://github.com/cloudflare/security-audit-skill --skill security-audit` — 여러 시간짜리 6단계 감사용. 대상 코드를 실행하는 검증은 OS 샌드박스가 있어야 해서 Windows 에서는 대부분 needs_validation 으로 남는다. 변경분 리뷰는 nereus security 에이전트가 같은 판정 규칙으로 한다
+- 0security(저장소 전체 보안 스캔, https://github.com/0sec-labs/0security, MIT OR Apache-2.0) — 옵트인. 사용자가 저장소 전체 스캔을 원할 때만 security 에이전트가 쓴다. 변경분 리뷰는 security 에이전트가 하고, 0security 결과도 같은 판정 규칙으로 다시 거른다. 본인 소유이거나 허가받은 코드만 스캔한다.
+  공식 문서의 원클릭 설치(스크립트를 셸에 파이프)는 쓰지 않는다. 릴리스 바이너리를 받아 출처·체크섬을 확인한 뒤 PATH 에 `0security` 이름으로 둔다:
+  ```bash
+  d=$(mktemp -d) && cd "$d"
+  gh release download -R 0sec-labs/0security -p "0security-linux-x64" -p checksums.txt   # macOS 는 0security-darwin-arm64, ARM 리눅스는 0security-linux-arm64
+  gh attestation verify checksums.txt --repo 0sec-labs/0security    # gh 2.49+·로그인 필요. 안 되면 그 사실을 사용자에게 알리고 아래 대조만 한다
+  sha256sum --check --ignore-missing checksums.txt                  # macOS: shasum -a 256 --check --ignore-missing checksums.txt
+  install -m 755 0security-linux-x64 ~/.local/bin/0security
+  ```
+  Windows 는 `gh release download -R 0sec-labs/0security -p "0security-windows-x64.exe" -p checksums.txt` 뒤 `(Get-FileHash .\0security-windows-x64.exe -Algorithm SHA256).Hash` 를 `checksums.txt` 의 같은 줄과 대조하고 PATH 의 폴더에 `0security.exe` 로 둔다. 상류가 Windows 빌드를 실험적이라고 적으니 Docker 이미지 `ghcr.io/0sec-labs/0security` 도 권한다 — 태그는 `latest` 가 아니라 확인한 릴리스 버전으로 고정하고, 실행법은 공식 문서 https://docs.0.security/ 를 따른다(소스는 읽기 전용으로 마운트).
+  npm 의 `0security` 는 공식 게시본이 아니다(2026-12-10 레지스트리에 없다) — 이름을 남이 선점할 수 있으니 npm 으로 설치하지 않는다.
+  실행: `0security scan ./repo --format json -o .nereus/0security.json`. 모델 키(`ANTHROPIC_API_KEY` 등)는 CredStore 에 넣고 `creds_run` 으로 주입한다. 키가 없으면 무료 패턴 스캐너 단서만 `not verified` 로 내고 종료 코드 2 로 끝난다 — 미검증 단서로만 다룬다.
+- Claude-BugHunter(웹앱 블랙박스 점검 스킬 번들, https://github.com/elementalsouls/Claude-BugHunter, MIT) — 옵트인. 사용자가 원할 때만 설치한다. 소스를 nereus 로 복사하지 않는다.
+  본인 소유이거나 허가받은 대상의 실행 중인 웹앱을 밖에서(블랙박스) 점검할 때만 쓴다. 버그바운티면 그 프로그램 범위 안에서만.
+  설치 전 `nereus:skill-audit` 로 elementalsouls/Claude-BugHunter 를 점검한다(SkillSpector, 차단 지적이 있으면 설치하지 않는다) → `/plugin marketplace add elementalsouls/Claude-BugHunter` → `/plugin install claude-bughunter@elementalsouls`.
+  설치 중 HackerOne 사용자명·토큰을 물으면 비워 둬도 된다. 넣으려면 CredStore 로 넣고 값을 대화에 붙여 넣지 않는다.
+- Decepticon(자율 레드팀 에이전트, https://github.com/BitterSecurity/Decepticon, Apache-2.0) — 옵트인. Docker Compose 로 띄우는 레드팀 에이전트다. nereus 리뷰·보안 에이전트와는 연결하지 않는다.
+  본인 소유이거나 서면 허가를 받은 대상에만, 격리된 환경(전용 VM·네트워크)에서 쓴다.
+  공식 설치는 스크립트를 셸에 파이프로 넘기는 방식뿐이라 **받아서 → 전문을 읽고 → 실행**한다(Docker·Docker Compose v2 필요):
+  `d=$(mktemp -d); curl -fsSL https://decepticon.red/install -o "$d/install.sh"` → 받는 곳·내려받는 이미지·셸 시작 파일 수정을 사용자에게 보여 주고 승인받아 `bash "$d/install.sh"`.
+  Windows 는 `Invoke-WebRequest https://decepticon.red/install.ps1 -OutFile "$env:TEMP\decepticon-install.ps1"` → 같은 확인·승인 뒤 그 파일을 `powershell -File` 로 실행한다.
 - credstore: `/plugin install credstore@nereus` (CredStore npm 게시 후 동작)
 
 ### 확장이 선언한 동반 플러그인

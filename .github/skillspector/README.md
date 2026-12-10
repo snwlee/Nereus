@@ -48,6 +48,11 @@ CI `skill-quality` 잡은 `plugins/*/skills/*/` 의 모든 플러그인 스킬�
 - **오탐**: `nereus-game/roblox` EA4 — `templates/economy_math.luau` 의 `maxAffordable` 루프는 `maxLevel` 상한·유한값 검사·가격≥1 검사로 끝이 보장된다.
 - 나머지 26개 스킬은 지적 0건.
 
+2026-12-10 `nereus/setup` 외부 보안 도구 안내(0security·Claude-BugHunter·Decepticon) 추가 판정:
+
+- **진짜 지적 → 고쳤다**: RP1 — 0security Docker 예시가 `:latest` 태그였다. 확인한 릴리스 버전으로 고정하라고 바꾸고 실행 예시를 뺐다.
+- **의도된 동작**: SC2 — Decepticon 공식 설치가 파이프뿐이라 임시 폴더에 받아서 → 읽고 → 승인 뒤 실행으로 적은 줄. 나머지는 줄이 늘어 지문이 바뀐 기존 항목이라 사유를 그대로 옮겼다.
+
 ## 새 지적이 나오면
 
 1. CI 로그의 지적을 읽는다. 진짜면 코드를 고친다.
