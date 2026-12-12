@@ -180,7 +180,7 @@ finish 자체가 불가능해진다.
 ## 에셋 파이프라인 doctor
 
 `lib/asset-doctor.mjs` 의 `assetDoctor()` 가 단계별 전제를 판정한다
-(3d → `blender`, 2d → `COMFYUI_URL`, audio → `ELEVENLABS_API_KEY`).
+(3d → `blender` 또는 `desktop-blender`, 2d → `COMFYUI_URL`, audio → `ELEVENLABS_API_KEY`).
 설치를 시도하지 않고, 무엇이 없어서 어느 단계가 막히는지만 알린다. 부재는 결함이 아니라 상태다.
 
 ## 훅

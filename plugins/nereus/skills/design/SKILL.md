@@ -64,6 +64,11 @@ node "$D/design-system.mjs" "결제 완료 히어로, 신뢰감, B2B SaaS" \
 디자인 요청에 사용할 스크린샷, URL 또는 이미 수집한 자료가 명시됐고 규칙을 뽑아 적용할 때 [레퍼런스 스타일 절차](references/reference-style.md)를 따른다. 레퍼런스가 없으면 이 절차를 건너뛴다.
 빌더와 무관하게 direction 전에 진행한다. 준비된 후보를 브리프에 연결하고, 기존 추출 결과는 출처와 관찰 조건이 현재 요청과 일치할 때 재사용한다.
 
+### 선택 단계 — 레퍼런스 찾기와 Stitch 시안
+
+방향 브리프의 레퍼런스가 비어 있으면 [레퍼런스 소스](references/reference-sources.md)의 용도별 순서(Refero·Collect UI·Muzli·Page Flows·Mobbin)로 찾는다. 로그인·유료 벽은 넘지 않고 무료로 보이는 범위만 쓰며, 찾은 화면은 Orca 브라우저로 캡처해 위 레퍼런스 스타일 절차에 넘긴다. 레퍼런스는 아이디어용이고 화면을 그대로 베끼지 않는다.
+오너가 원할 때만 [Stitch MCP](references/stitch-mcp.md)로 방향 후보 시안을 뽑는다. 키는 CredStore `design.stitch-api-key` 에서만 읽고, 키가 없으면 `scripts/stitch-headers.mjs status` 가 알려 주므로 이 경로를 건너뛰고 "오너가 Stitch 에서 키를 만들어 CredStore 에 넣어야 함"을 안내한다. 과금이 보이면 생성 전에 비용 승인을 받는다. 시안도 후보이며 direction 비평을 거친다.
+
 ### 1. direction — 코드 쓰기 **전**
 신규 화면·컴포넌트를 만들 때 필수. 방향 브리프(스타일 방향, 팔레트, 타이포 페어링, 레퍼런스)를 먼저 적고 비평받는다.
 
@@ -128,6 +133,9 @@ CI 등에서 막고 싶으면 `--strict`(지적이 있으면 종료코드 1). �
 ### 선택 단계 — 마지막 미세조정
 
 렌더 비평 뒤에도 오너가 "어색하다"고 하거나 같은 지적이 2회 이상 반복될 때만 [마지막 미세조정 절차](references/final-tuning.md)를 따른다. 조건이 없으면 이 절차를 건너뛴다. DOM 화면은 impeccable live 모드(변형별 조절값 최대 4개, 화면 위 comments·strokes, 수락값 carbonize 반영)로, three.js·canvas 같은 DOM 밖 결과물은 개발 서버 전용 임시 조절 패널(값 2~6개, 확정 뒤 상수화·프로덕션 제외)로 마무리한다. 끝난 뒤 바뀐 파일은 visual 비평을 다시 받는다.
+
+### 에셋·아이콘 단계 — 이미지 경로 고르기
+아이콘·로고·일러스트 같은 에셋이 필요하면 `nereus:image` 로 간다. 투명 배경이 필요하면 무료 웹 경로의 투명 PNG(또는 `--transparent`)를, 레이어가 이름으로 나뉜 편집 가능한 **SVG** 가 꼭 필요할 때만 유료 SVG 옵트인(`nereus:image` 의 Nano Banana 3 절 — 매 생성 전 비용 승인, 키 없으면 건너뜀)을 쓴다. 에셋을 넣은 화면은 평소처럼 visual 비평을 받는다.
 
 ### 현황 확인
 ```bash

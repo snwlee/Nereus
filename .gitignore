@@ -9,3 +9,4 @@ coverage/
 .omo/
 __pycache__/
 *.py[co]
+*_raw-response.json

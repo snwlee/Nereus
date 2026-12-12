@@ -12,8 +12,9 @@ const STAGES = [
   {
     stage: "3d",
     label: "3D 생성 → Blender 경유 → 엔진",
-    check: ({ which }) => which("blender"),
-    why: "blender 가 PATH 에 없다. 3D 생성물은 리토폴로지·UV·스케일 정규화 없이 엔진에 넣을 수 없다",
+    // 로컬 blender, 또는 데스크탑 Blender 를 잇는 desktop-blender 래퍼. 래퍼가 있어도 데스크탑이 꺼져 있을 수 있다 — `desktop-blender status`
+    check: ({ which }) => which("blender") || which("desktop-blender"),
+    why: "blender 도 desktop-blender 도 PATH 에 없다. 3D 생성물은 리토폴로지·UV·스케일 정규화 없이 엔진에 넣을 수 없다",
   },
   {
     stage: "2d",

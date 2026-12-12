@@ -17,6 +17,11 @@ describe("assetDoctor", () => {
     expect(three.ok).toBe(true);
   });
 
+  it("desktop-blender 래퍼만 있어도 3D 단계가 가용", () => {
+    const r = assetDoctor({ which: (b: string) => b === "desktop-blender", env: {} });
+    expect(r.find((s: any) => s.stage === "3d").ok).toBe(true);
+  });
+
   it("오디오는 API 키로 판정한다", () => {
     const r = assetDoctor({ which: () => false, env: { ELEVENLABS_API_KEY: "k" } });
     const audio = r.find((s: any) => s.stage === "audio");

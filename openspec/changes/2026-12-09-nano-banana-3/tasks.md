@@ -1,0 +1,4 @@
+- [x] 웹 실측: 투명 PNG·객체 편집·캐릭터 일관성
+- [x] nb3-svg.mjs + 게이트·키·모킹 테스트 (tests/skills/nb3-svg.test.ts)
+- [x] image/design SKILL.md, 라우터, 예제, 문서 회귀 테스트
+- [ ] 오너 승인 뒤 실호출 1건으로 `svg_layering` 요청·응답 구조 확정

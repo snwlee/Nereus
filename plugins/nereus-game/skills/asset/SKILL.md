@@ -18,7 +18,7 @@ node plugins/nereus-game/lib/asset-doctor.mjs
 
 | 단계 | 전제 |
 |---|---|
-| 3d | `blender` 가 PATH 에 |
+| 3d | `blender` 또는 `desktop-blender` 가 PATH 에 (데스크탑 Blender 는 `desktop-blender status` 로 켜짐 확인) |
 | 2d | `COMFYUI_URL` 환경변수 |
 | audio | `ELEVENLABS_API_KEY` 환경변수 |
 
@@ -77,6 +77,43 @@ TRELLIS / PartCrafter  →  Blender MCP  →  엔진
   원점을 발밑·중심 중 규칙대로, 엔진 포맷으로 내보내기.
 - 스케일 정규화를 건너뛰면 엔진에서 물리·충돌·카메라가 전부 어긋난다. 가장 흔한 사고다.
 
+### 1.1 Blender MCP — rust-blender-mcp (EL4CTEO, Apache-2.0, v0.5.5 고정)
+
+3D 경유 단계는 이 MCP 로 한다. Blender 는 집 데스크탑(RTX 3080)에서 돌고 맥은 터널로 붙는다 — **맥에서 Blender 를 돌리지 않는다.**
+등록은 `claude mcp add --scope user blender -- desktop-blender mcp`(Codex 는 `[mcp_servers.blender] command="desktop-blender" args=["mcp"]`).
+`desktop-blender` 가 ssh 터널과 헤드리스 Blender 기동을 한 번에 하고 토큰을 환경변수로만 넘긴다(출력·로그·커밋에 남기지 않는다).
+파이썬 실행은 `--exec guarded` 고정이다. `full` 로 올리지 않는다.
+
+**먼저** `desktop-blender status` — 종료 코드 75(`offline`)면 데스크탑이 꺼진 것이다. 3D 단계를 **건너뛰고** 그 에셋을 태스크로 남긴 뒤 다른 일을 진행한다.
+맥에서 대신 돌리지 않고, 경유 없이 반입하지도 않는다. 데스크탑 GPU 는 한 번에 하나만 쓴다(기동 시 이미지 생성 서버의 VRAM 을 비우고, 다른 GPU 작업이 돌고 있으면 기다린다).
+
+도구(21개)와 단계별 쓰임:
+
+| 단계 | 도구 | 하는 일 |
+|---|---|---|
+| 현황 | `scene` `inspect` `measure` | 장면 목록·상세·크기·접촉 확인. 단위는 미터, Z 위, -Y 가 앞 |
+| 만들기 | `object` `mesh_edit` `modifier` `set` `material` | 블록아웃, 정리·데시메이트·`set_geometry`, 머티리얼. 외부 메시는 `file action=import` |
+| UV | `uv` | `method=smart` 로 펼치고 `method=audit` 로 겹침·범위 밖·텍셀 밀도를 본다 |
+| 확인 | `look` `stage` `render` | 아래 3번 |
+| 검사·반출 | `measure action=check` `file action=export` | 아래 4~5번 |
+| 안전망 | `undo` `batch` `session` | 변경은 호출마다 undo 1단계. `batch` 는 한 번에 롤백된다 |
+
+절차(건너뛰지 않는다):
+
+1. **폴리곤 예산** — 프로젝트 예산(`nereus-game:perf`·`nereus-3d:renderbudget`)이 있으면 그 값을, 없으면 시작점으로 소품 2,000 tris 를 `max_tris` 로 직접 준다.
+   초과하면 `mesh_edit` 의 `decimate`·`cleanup` 으로 줄이고 다시 센다. 예산 없이 "알아서 줄여"로 끝내지 않는다.
+2. **스케일·원점** — `object` 로 회전·스케일을 적용(`apply`)하고 `origin=bottom`(바닥 중심, 규칙이 중심이면 그쪽)으로 맞춘다. **1 단위 = 1 m.**
+   `measure` 의 bounds 가 실제 크기와 맞는지 숫자로 확인한다(상자 1 m 소품이 100 으로 나오면 단위 사고).
+3. **UV** — `uv method=smart` 뒤 `uv method=audit`. `look shading=uv_checker` 로 늘어짐·겹침을 눈으로 본다. 텍스처 없이 단색이어도 UV 는 비우지 않는다.
+4. **look 로 판정** — 의미 있는 변경마다 `look`(기본 `view=angles` 여러 각도). 비율·겹침·뜬 부품·뒤집힌 면·빠진 머티리얼을 비평하고 고친 뒤 다시 본다.
+   `shading=face_orientation`·`material_id` 가 뒤집힌 노멀과 머티리얼 배정을 드러낸다. 마지막에 `stage`(camera=iso, lighting=studio) → `render` 한 장을 남긴다.
+5. **검사 → 내보내기** — `measure action=check profile=game`(+`max_tris`)의 error 를 0 으로 만든 뒤 `file action=export` 에 대상 프리셋을 준다:
+   Unity → `unity`(FBX), Unreal → `unreal`, Godot → `godot`(GLB), 웹·three.js → `web`(GLB), 로블록스 등 그 밖 → `.glb`/`.fbx` 확장자.
+   내보낸 파일의 삼각형 수와 크기를 기록하고, 맥으로 내려받아(scp) 엔진 반입 점검(5번 아래 목록)으로 넘긴다.
+
+외부 에셋 검색(`assets`, Poly Haven)은 0.5 의 Patch 검색과 같은 규칙이다 — 라이선스를 확인하고 `CREDITS.md` 에 남긴다.
+모델·텍스처·렌더 결과는 로컬 데스크탑 작업 폴더에 둔다. 작업 폴더 밖 경로는 읽지 않는다(`desktop-worker` 스킬의 경계).
+
 ## 2. 2D — 워크플로를 고정해서 생성한다
 
 ```
@@ -123,7 +160,7 @@ Nereus 에 포함된 것이 아니라 외부 스킬(xikhar/pixelcore, MIT)이라
 
 각 단계는 대체 경로가 있어야 한다. 없으면 파이프라인 전체가 멈춘다.
 
-- Blender 없음 → 3D 생성 자체를 보류한다. 경유 없는 반입은 하지 않는다.
+- Blender 없음(또는 데스크탑이 꺼져 `desktop-blender status` 가 offline) → 3D 생성 자체를 보류하고 에셋을 태스크로 남긴다. 경유 없는 반입은 하지 않는다. 맥에서 Blender 를 대신 돌리지 않는다.
 - ComfyUI 없음 → API 기반 이미지 생성으로 대체하되, **워크플로 고정이 안 되므로** 스타일 가이드를
   더 엄격히 쓰고 결과를 사람이 선별한다.
 - 오디오 도구 없음 → 먼저 0.5 의 Patch 검색(사운드·음악)으로 메운다. 그래도 없으면 자리표시자로 진행하고 교체 지점을 태스크로 남긴다.

@@ -1,0 +1,4 @@
+#!/bin/sh
+# 심볼릭 링크로 ~/.local/bin/desktop-blender 에 놓는다. 링크를 따라가 실제 위치의 .mjs 를 부른다.
+self="$0"; while [ -L "$self" ]; do t=$(readlink "$self"); case "$t" in /*) self="$t";; *) self="$(dirname "$self")/$t";; esac; done
+exec node "$(dirname "$self")/desktop-blender.mjs" "$@"
