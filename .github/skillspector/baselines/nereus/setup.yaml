@@ -38,11 +38,11 @@ fingerprints:
   rule_id: AS1
   file: scripts/mcp-doctor.mjs
   reason: setup 은 ~/.claude 설정(statusline·autocompact·MCP)을 점검·수정하는 것이 목적이다. 의도된 동작.
-- hash: sha256:b7f8172493cf6e076907527ca6ca49c4ef60b6c6ca2de6d5cc3e93095e18442d
+- hash: sha256:b0ad75128fa7f709aedd143e01bcd287f98529959c43e38b25e7599c234f088c
   rule_id: PE2
   file: scripts/detect.mjs
   reason: setup 이 사용자 승인 후 설치 명령을 안내하는 문서. 의도된 동작.
-- hash: sha256:9c37dad22bebd07b020adce2589d0264257f91d45629159e5306f17a464ec64f
+- hash: sha256:dd14cb3f49e92d1a813a19052984674b29a3a204a0396212687e89cee36f508e
   rule_id: RA2
   file: scripts/detect.mjs
   reason: 세션·설정 지속성 안내 문구(설치 안내, 사용자 본인 인증 절차)를 패턴이 잡았다. 문서 텍스트 오탐.

@@ -30,6 +30,12 @@ describe("skill-router 훅", () => {
     const out = handle({ cwd: "/r", session_id: "s1", prompt: "이 화면 예쁘게 해줘" }, d)!;
     expect(out.hookSpecificOutput.additionalContext).toContain("nereus:design");
   });
+  it("NotebookLM 노트북·오디오 개요 요청은 research 로 보낸다", () => {
+    for (const prompt of ["조사한 출처를 NotebookLM 에 넣어줘", "노트북LM 오디오 개요 만들어줘"]) {
+      const out = handle({ cwd: "/r", session_id: `s-${prompt.length}`, prompt }, deps())!;
+      expect(out.hookSpecificOutput.additionalContext).toContain("nereus:research");
+    }
+  });
   it("빈 프롬프트·프롬프트 없음에도 죽지 않는다", () => {
     expect(handle({ cwd: "/r", session_id: "s1" }, deps())).toBeNull();
     expect(handle({ cwd: "/r", session_id: "s1", prompt: "" }, deps())).toBeNull();
