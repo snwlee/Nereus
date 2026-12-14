@@ -24,7 +24,7 @@ export const ROUTES = Object.freeze([
   { skill: "nereus:sfx", why: "영상 효과음 — 합성·무료 검색·배치·크레딧", re: /(효과음\s?(을|를)?\s?(넣|붙|깔|찾|입혀|만들|생성|골라)|사운드\s?이펙트|\bsfx\b|sound\s?effects?)/i },
   { skill: "nereus:video", why: "영상·립싱크·오디오 생성 (Muapi, 유료 키)", re: /((영상|동영상|비디오)\s?(만들|생성|뽑)|립싱크|lipsync|\bt2v\b|\bi2v\b|텍스트\s?투\s?비디오)/i },
   { skill: "nereus:pdf", why: "PDF·문서 산출", re: /(pdf|보고서로|문서로\s?(만들|뽑)|타이포스트|typst)/i },
-  { skill: "nereus:seo", why: "검색 노출·메타", re: /(seo|검색\s?(노출|엔진)|메타\s?태그|사이트맵|lighthouse)/i },
+  { skill: "nereus:seo", why: "검색 노출·메타", re: /(seo|검색\s?(노출|엔진)|메타\s?태그|사이트맵|lighthouse|\bgeo\b|\baeo\b|ai\s?검색|llms(-full)?\.txt)/i },
   { skill: "nereus:loop", why: "병렬·자율 반복 실행", re: /(울트라워크|ultrawork|\bulw\b|hyperplan|병렬(\s?(실행|작업|처리)|로)|동시\s?실행|자율\s?(루프|반복)|team\.mode|연속\s?실행)/i },
   { skill: "nereus:learn", why: "규칙으로 학습", re: /(다음부터|앞으로(는)?\s?이렇게|기억해\s?줘|규칙으로|학습\s?후보)/i },
   { skill: "nereus:continue", why: "세션 내 계속 진행", re: /(continue\s?(on|off)|컨티뉴|자동으로\s?계속|멈추지\s?말고)/i },
