@@ -1,0 +1,14 @@
+# SkillSpector baseline — findings listed here are suppressed on future scans.
+# Edit 'reason' fields and add glob 'rules' as needed. See docs/SUPPRESSION.md.
+version: 2
+scanner_version: 2.13.7
+rules: []
+fingerprints:
+- hash: sha256:b784ab78fcb9e39288131e423c00b8d503c461e5c23a7c2ef7b1cee06e8b6e3e
+  rule_id: LP3
+  file: SKILL.md
+  reason: "Claude Code 스킬 프런트매터에 allowed-tools 를 두지 않는 저장소 관례. 권한은 하네스 권한 모드가 정한다."
+- hash: sha256:ef5272c0145a3643d40ee2e4cbb7d1b81962a48a201e596e69787ba39cf8480b
+  rule_id: AE1
+  file: SKILL.md
+  reason: "커버리지 신호(static_parse_limit): 가져온 aeo-audit.mjs 를 정적 파서가 부분 분석했다는 뜻이지 위협 근거가 아니다. 스크립트는 사용자가 준 URL 에 GET 요청만 하고 지정한 --out 경로에 JSON 을 쓴다. exec·eval·환경변수 읽기 없음(직접 확인)."

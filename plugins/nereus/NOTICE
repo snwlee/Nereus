@@ -45,3 +45,19 @@ Rewritten (not copied) from upstream workflows:
   skills/drift/SKILL.md, skills/drift/scripts/drift.mjs
     Based on skills/egm-drift-report. A deterministic reference check was
     added in front of the agent's semantic comparison.
+
+---
+
+skills/seo/scripts/aeo-audit.mjs is adapted from:
+
+  gtm-engineer-skills (audit-website-aeo/scripts/aeo-audit.mjs)
+  https://github.com/onvoyage-ai/gtm-engineer-skills
+  (commit cfdb9edd84109077153fa7faf776eb35f6c04370)
+  Copyright (c) 2025 OnVoyage AI
+  Licensed under the MIT License. A copy is included at
+  LICENSES/MIT-gtm-engineer-skills.txt.
+
+Changes: AI bot list split by role (search / user / training); blocking a
+training bot is reported but not scored. The 6-dimension content rubric in
+SKILL.md is written fresh; the upstream rubric text and its citation-lift
+statistics were not copied.
