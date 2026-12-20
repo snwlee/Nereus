@@ -1,5 +1,6 @@
 // finish/review 게이트: 완료 무결성(diff 분류) + 테스트 evidence(FRESH/STALE/MISSING)를 한 번에 판정한다.
 // 사용: node gate.mjs [--base main]   종료코드 0=통과, 1=차단. 출력은 markdown.
+import { assertionReviews } from "./assertion-review.mjs";
 import { run } from "../../../hooks/scripts/lib/exec.mjs";
 import { checkIntegrity, parseDiff } from "../../../hooks/scripts/lib/integrity.mjs";
 import { checkWiring } from "../../../hooks/scripts/lib/wiring.mjs";
@@ -43,14 +44,19 @@ export function gateReport({ diff, evidence, exclude = [], listRefs = null, desi
   lines.push(`- 테스트 evidence: **${evidence.status}**${evidence.status === "MISSING" ? " (run-tests.mjs 로 테스트를 실행해 기록하세요)" : evidence.status === "STALE" ? " (코드가 바뀐 뒤 테스트를 다시 돌리지 않았음)" : evidence.passing ? ` (${evidence.command} 통과)` : ` (${evidence.command} **실패**)`}`);
   lines.push(`- 완료 무결성: **${integrity.pass ? "통과" : `${integrity.findings.length}건 발견`}**`);
   for (const f of integrity.findings) lines.push(`  - [${f.category}] ${f.file}${f.line ? `: \`${f.line}\`` : ""} — ${f.message}`);
+  const reviews = assertionReviews(diff);
+  if (reviews.length) {
+    lines.push("### 기존 테스트 별도 리뷰", "요구사항과 대조해 단언을 복원하거나 정당한 변경 근거를 review.md의 Ruling에 기록하세요.");
+    for (const r of reviews) lines.push(`- ${r.file} — ${r.reason} · \`${r.before.slice(0, 180)}\` → ${r.after ? "`" + r.after.slice(0, 180) + "`" : "(삭제)"}`);
+  }
   if (design && (design.findings?.length || design.pass === false)) {
     lines.push(`- 디자인 피드백: **${design.pass ? `${design.findings.length}건 (경고, enforce=${design.enforce ?? "warn"})` : `${design.findings.length}건 미이행`}**`);
     for (const f of design.findings ?? []) lines.push(`  - [${f.category}] ${f.file} — ${f.message}`);
   }
   const pass = integrity.pass && evidence.status === "FRESH" && evidence.passing === true && design?.pass !== false;
   lines.push("- Iron law: NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION.");
-  lines.push("", pass ? "**판정: 통과** — finish 로 진행 가능." : "**판정: 차단** — 위 항목을 해결한 뒤 다시 실행.");
-  return { pass, integrity, evidence, markdown: lines.join("\n") };
+  lines.push("", pass ? (reviews.length ? "**자동 검사 통과** — 별도 리뷰 후 finish 진행." : "**판정: 통과** — finish 로 진행 가능.") : "**판정: 차단** — 위 항목을 해결한 뒤 다시 실행.");
+  return { pass, integrity, reviews, evidence, markdown: lines.join("\n") };
 }
 
 if (process.argv[1] && /gate\.mjs$/.test(process.argv[1])) {
@@ -60,7 +66,7 @@ if (process.argv[1] && /gate\.mjs$/.test(process.argv[1])) {
   const diffArgs = base ? ["diff", `${base}...HEAD`] : ["diff", "HEAD"];
   let diff = run("git", diffArgs, { cwd }).stdout;
   if (!base) {
-    diff += run("git", ["diff", "--cached"], { cwd }).stdout;
+    diff += "\n" + run("git", ["diff", "--cached"], { cwd }).stdout;
     const untracked = run("git", ["ls-files", "--others", "--exclude-standard"], { cwd }).stdout.split("\n").filter(Boolean);
     diff += "\n" + untrackedAsDiff(cwd, untracked);
   }
