@@ -10,6 +10,8 @@ nereus:common 규칙을 따른다. 담당: qa.
 ## 1. 대상 선정
 tasks 파일에서 `[flow]` 태그가 있고 이번 작업 단위에 포함된 태스크만. 그 외는 유닛/통합 테스트가 담당한다.
 
+spec의 discover-flows로 새로 등록한 태스크는 [사례 생성기](scripts/flow-cases.mjs)의 `registeredFlowCases(tasksText, id, risks)`로 연결한다. 현재 작업의 미완료 제목 `- [ ] E2E POST /drafts [flow]`에서 선택한 ID는 `POST /drafts`다. 기존 수동 태스크는 `flowCases`로 실행한다.
+
 ### 정상 경로와 예상 밖 행동
 
 각 흐름에서 기존 정상 테스트를 확인하고 없으면 만든다. 스펙의 완료 조건과 실제 상태 전이를 읽고 아래 위험을 **각각** 판단한다. 적용되는 것은 모두 독립 테스트로 작성해 정상 경로와 함께 §2 러너로 실행한다. 테스트 이름은 `<태스크 ID와 흐름> / <normal 또는 위험 ID>`로 고정한다. 기존 정상 테스트는 리포트에서 이름을 대응시켜 재사용한다.

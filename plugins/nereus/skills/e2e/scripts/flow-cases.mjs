@@ -27,11 +27,44 @@ export function flowCases(flow, risks) {
           for (const step of steps) {
             if (typeof driver[step] !== "function") throw new Error(`Missing step: ${step}`);
           }
-          for (const step of steps) await driver[step]();
+          for (const step of steps) await perform(driver, step);
         } finally {
           await driver.cleanup();
         }
       },
     };
   });
+}
+
+// Bind one explicitly selected, discover-flows generated task to the runner.
+// Never evaluate commands or infer risks from the contents of tasks.md.
+export function registeredFlowCases(tasks, id, risks) {
+  if (typeof id !== "string" || !/^(?:UI|GET|POST|PUT|PATCH|DELETE) \/[\w/:.{}-]*$/.test(id)) {
+    throw new Error("Invalid flow id");
+  }
+  let fenced = false;
+  for (const line of tasks.split(/\r?\n/)) {
+    if (/^\s*```/.test(line)) fenced = !fenced;
+    if (!fenced && line.trimEnd() === `- [ ] E2E ${id} [flow]`) {
+      return flowCases(id, risks).map(c => ({ ...c, flow: id }));
+    }
+  }
+  throw new Error("Missing open [flow] task: " + id);
+}
+
+function perform(driver, step) {
+  switch (step) {
+    case "submit": return driver.submit();
+    case "pending": return driver.pending();
+    case "release": return driver.release();
+    case "leave": return driver.leave();
+    case "returnToFlow": return driver.returnToFlow();
+    case "stop": return driver.stop();
+    case "restart": return driver.restart();
+    case "offline": return driver.offline();
+    case "queued": return driver.queued();
+    case "online": return driver.online();
+    case "verify": return driver.verify();
+    default: throw new Error("Unknown step: " + step);
+  }
 }

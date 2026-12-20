@@ -12,10 +12,12 @@ Playwright에서는 생성기를 테스트 헬퍼로 복사해 다음처럼 등�
 
 ```js
 import { test } from "@playwright/test";
-import { flowCases } from "./helpers/flow-cases.mjs";
+import { readFileSync } from "node:fs";
+import { registeredFlowCases } from "./helpers/flow-cases.mjs";
 import { createDraftDriver } from "./helpers/draft-driver.mjs";
 
-for (const c of flowCases("T3 초안 저장", ["rapid-submit", "leave"])) {
+const tasks = readFileSync("tasks.md", "utf8"); // 현재 등록한 태스크 파일 경로 사용
+for (const c of registeredFlowCases(tasks, "POST /drafts", ["rapid-submit", "leave"])) {
   test(c.name, async ({ page }) => {
     await c.run(await createDraftDriver(page, c.risk));
   });
