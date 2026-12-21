@@ -82,6 +82,7 @@ TRELLIS / PartCrafter  →  Blender MCP  →  엔진
 3D 경유 단계는 이 MCP 로 한다. Blender 는 집 데스크탑(RTX 3080)에서 돌고 맥은 터널로 붙는다 — **맥에서 Blender 를 돌리지 않는다.**
 등록은 `claude mcp add --scope user blender -- desktop-blender mcp`(Codex 는 `[mcp_servers.blender] command="desktop-blender" args=["mcp"]`).
 `desktop-blender` 가 ssh 터널과 헤드리스 Blender 기동을 한 번에 하고 토큰을 환경변수로만 넘긴다(출력·로그·커밋에 남기지 않는다).
+기동은 첫 도구 호출 때 한 번이다(세션 시작만으로는 띄우지 않는다). 도구가 데스크탑 꺼짐·heavy-lock·다른 세션 사용 중을 돌려주면 우회하지 말고 그 에셋을 태스크로 남긴다.
 파이썬 실행은 `--exec guarded` 고정이다. `full` 로 올리지 않는다.
 
 **먼저** `desktop-blender status` — 종료 코드 75(`offline`)면 데스크탑이 꺼진 것이다. 3D 단계를 **건너뛰고** 그 에셋을 태스크로 남긴 뒤 다른 일을 진행한다.

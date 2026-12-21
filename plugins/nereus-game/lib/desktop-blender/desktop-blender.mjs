@@ -5,11 +5,15 @@
 //   desktop-blender status   데스크탑이 켜져 있는지만 본다(종료 코드 0 켜짐 / 75 꺼짐). Blender 는 띄우지 않는다.
 //   desktop-blender config   등록 명령과 config.toml 조각을 출력한다.
 //
-// 흐름: ssh -L 로 터널을 열고 같은 세션에서 blender-hold.ps1 이 헤드리스 Blender 를 127.0.0.1 에만 띄운다.
+// MCP 는 시작·도구 목록만으로는 데스크탑에 접속하지 않는다. 첫 도구 호출에서 아래 흐름을 한 번 밟는다(lazy-mcp.mjs).
+//
+// 흐름: heavy-lock 확인 → ssh -L 로 터널을 열고 같은 세션에서 blender-hold.ps1 이 헤드리스 Blender 를 127.0.0.1 에만 띄운다.
 // READY 가 오면 인스턴스 파일에서 토큰을 메모리로만 읽어 `rust-blender-mcp --connect` 에 환경변수로 넘긴다.
 // 토큰은 인자·출력·로그·파일 어디에도 남기지 않는다(Blender 를 다시 띄울 때마다 바뀌는 값이다).
 // MCP 가 끝나면 터널이 닫히고 Blender 는 마지막 클라이언트가 떠난 2초 뒤 스스로 끝난다 → GPU 가 풀린다.
-import { spawn, spawnSync } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
+import net from "node:net";
+import { serveLazy } from "./lazy-mcp.mjs";
 
 export const DEFAULTS = Object.freeze({
   host: "desktop-agent",
@@ -17,10 +21,12 @@ export const DEFAULTS = Object.freeze({
   exec: "guarded", // 파이썬 실행 정책. off|guarded|full 중 guarded 고정(아래 clampExec 가 강제)
   holdScript: "D:\\GameDev\\tools\\blender-hold.ps1",
   readyTimeoutMs: 150_000,
+  lockDir: "D:\\Orca-Desktop-Work\\_out\\heavy-lock", // 데스크탑 무거운 작업의 예약(디렉터리 + owner.txt)
 });
 
 const EXIT_OFFLINE = 75; // EX_TEMPFAIL — 데스크탑이 꺼져 있다. 3D 단계를 건너뛰고 태스크로 남긴다
 const EXIT_FAILED = 70;
+const CATALOG_CONNECT = "127.0.0.1:1"; // 아무도 듣지 않는 포트. 도구 목록만 답하는 로컬 서버용
 
 const EXEC_POLICIES = ["off", "guarded"];
 
@@ -103,6 +109,8 @@ function config(env = process.env) {
     exec: clampExec(env.BMCP_EXEC),
     holdScript: env.DESKTOP_BLENDER_HOLD || DEFAULTS.holdScript,
     bin: env.RUST_BLENDER_MCP_BIN || "rust-blender-mcp",
+    lockDir: env.DESKTOP_BLENDER_LOCK || DEFAULTS.lockDir,
+    lockOwner: env.DESKTOP_BLENDER_LOCK_OWNER || "",
   };
 }
 
@@ -111,24 +119,57 @@ function desktopOnline(host) {
   return r.status === 0 && /ok/.test(r.stdout ?? "");
 }
 
-function readToken(cfg, instancePath) {
-  const r = spawnSync("ssh", ["-o", "ConnectTimeout=10", cfg.host, `Get-Content -Raw -LiteralPath '${instancePath.replace(/'/g, "''")}'`], { encoding: "utf8", timeout: 20_000 });
-  if (r.status !== 0) throw new Error("인스턴스 파일을 읽지 못했다");
+/** 이벤트 루프를 막지 않는 ssh 한 번. 기동 중에도 ping·tools/list 에 답해야 한다. */
+function sshRun(host, command, timeout) {
+  return new Promise((resolve) => {
+    execFile("ssh", ["-n", "-o", "ConnectTimeout=6", "-o", "BatchMode=yes", host, command], { encoding: "utf8", timeout }, (error, stdout) =>
+      resolve({ ok: !error, stdout: stdout ?? "" }),
+    );
+  });
+}
+
+const psQuote = (value) => `'${String(value).replace(/'/g, "''")}'`;
+
+/** 접속 확인과 heavy-lock 조회를 ssh 한 번에 한다. 잠금은 읽기만 하고 잡거나 풀지 않는다. */
+async function checkDesktop(cfg) {
+  const lock = psQuote(cfg.lockDir);
+  const owner = psQuote(`${cfg.lockDir}\\owner.txt`);
+  const r = await sshRun(
+    cfg.host,
+    `if (Test-Path -LiteralPath ${lock}) { 'LOCKED'; Get-Content -LiteralPath ${owner} -ErrorAction SilentlyContinue } else { 'ok' }`,
+    15_000,
+  );
+  const [first = "", ...rest] = r.stdout.split(/\r?\n/).map((l) => l.trim());
+  if (!r.ok || (first !== "ok" && first !== "LOCKED")) {
+    throw new Error("데스크탑에 연결할 수 없다(꺼져 있음). 3D 단계를 건너뛰고 태스크로 남긴다.");
+  }
+  if (first !== "LOCKED") return;
+  const holder = rest.filter(Boolean).join(" / ").slice(0, 200);
+  if (cfg.lockOwner && holder.includes(cfg.lockOwner)) return;
+  throw new Error(`데스크탑 heavy-lock 을 다른 작업이 잡고 있어 Blender 를 띄우지 않는다(소유자: ${holder || "알 수 없음"}). 풀린 뒤 다시 호출한다.`);
+}
+
+function portFree(port) {
+  return new Promise((resolve) => {
+    const server = net.createServer();
+    server.once("error", () => resolve(false));
+    server.listen(port, "127.0.0.1", () => server.close(() => resolve(true)));
+  });
+}
+
+async function readToken(cfg, instancePath) {
+  const r = await sshRun(cfg.host, `Get-Content -Raw -LiteralPath ${psQuote(instancePath)}`, 20_000);
+  if (!r.ok) throw new Error("인스턴스 파일을 읽지 못했다");
   return parseInstance(r.stdout, cfg.port);
 }
 
-async function runMcp(cfg) {
-  if (!desktopOnline(cfg.host)) {
-    log("데스크탑에 연결할 수 없다(꺼져 있음). 3D 단계를 건너뛰고 태스크로 남긴다.");
-    return EXIT_OFFLINE;
-  }
-  const ssh = spawn("ssh", buildSshArgs(cfg), { stdio: ["ignore", "pipe", "inherit"] });
-  const stop = () => { if (!ssh.killed) ssh.kill(); };
-  process.on("exit", stop);
-  for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => { stop(); process.exit(130); });
-
-  const ready = await new Promise((resolve) => {
+function waitReady(ssh) {
+  return new Promise((resolve) => {
     const timer = setTimeout(() => resolve({ kind: "fail", code: "READY_TIMEOUT" }), DEFAULTS.readyTimeoutMs);
+    const done = (result) => {
+      clearTimeout(timer);
+      resolve(result);
+    };
     let buf = "";
     ssh.stdout.on("data", (chunk) => {
       buf += chunk;
@@ -136,32 +177,70 @@ async function runMcp(cfg) {
       while ((i = buf.indexOf("\n")) >= 0) {
         const parsed = parseHoldLine(buf.slice(0, i));
         buf = buf.slice(i + 1);
-        if (parsed.kind === "ready" || parsed.kind === "fail") { clearTimeout(timer); resolve(parsed); return; }
+        if (parsed.kind === "ready" || parsed.kind === "fail") done(parsed);
       }
     });
-    ssh.on("exit", (code) => { clearTimeout(timer); resolve({ kind: "fail", code: `SSH_EXIT_${code}` }); });
+    ssh.on("error", (e) => done({ kind: "fail", code: `SSH_${e.code ?? "ERROR"}` }));
+    ssh.on("exit", (code) => done({ kind: "fail", code: `SSH_EXIT_${code}` }));
   });
-  if (ready.kind !== "ready") {
-    log(`Blender 를 띄우지 못했다: ${ready.code}`);
-    stop();
-    return EXIT_FAILED;
+}
+
+/** 터널과 헤드리스 Blender 를 띄우고 거기 붙는 MCP 서버를 실행한다. 연 터널은 tunnels 에 남겨 종료 때 모두 닫는다. */
+async function startSession(cfg, tunnels) {
+  await checkDesktop(cfg);
+  if (!(await portFree(cfg.port))) {
+    throw new Error(`로컬 포트 ${cfg.port} 가 사용 중이다. 다른 세션이 Blender 를 쓰고 있을 수 있다(GPU 는 한 번에 하나). 끝난 뒤 다시 호출한다.`);
   }
-  let info;
+  const ssh = spawn("ssh", buildSshArgs(cfg), { stdio: ["ignore", "pipe", "inherit"] });
+  tunnels.add(ssh);
+  ssh.on("exit", () => tunnels.delete(ssh));
   try {
-    info = readToken(cfg, ready.instancePath);
+    const ready = await waitReady(ssh);
+    if (ready.kind !== "ready") {
+      const busy = ready.code === "PORT_BUSY" ? " 데스크탑에서 다른 Blender 가 그 포트를 쓰고 있다." : "";
+      throw new Error(`Blender 를 띄우지 못했다: ${ready.code}.${busy}`);
+    }
+    const info = await readToken(cfg, ready.instancePath);
+    const { cmd, args, env } = buildMcpCommand({ bin: cfg.bin, port: cfg.port, token: info.token, exec: cfg.exec, env: process.env });
+    ssh.stdout.resume(); // 이후 ssh 의 stdout 은 쓰지 않는다
+    const child = spawn(cmd, args, { stdio: ["pipe", "pipe", "inherit"], env });
+    const killChild = () => child.kill();
+    process.once("exit", killChild);
+    child.once("exit", () => process.off("exit", killChild));
+    const stop = () => {
+      child.kill();
+      ssh.kill();
+    };
+    return { child, tunnel: ssh, stop };
   } catch (e) {
-    log(redact(e.message, ""));
-    stop();
-    return EXIT_FAILED;
+    ssh.kill();
+    throw e;
   }
-  const { cmd, args, env } = buildMcpCommand({ bin: cfg.bin, port: cfg.port, token: info.token, exec: cfg.exec, env: process.env });
-  // 이후 ssh 의 stdout 은 쓰지 않는다. MCP stdio 는 이 프로세스의 stdin/stdout 을 그대로 물려준다.
-  ssh.stdout.resume();
-  const mcp = spawn(cmd, args, { stdio: "inherit", env });
-  return await new Promise((resolve) => {
-    mcp.on("error", (e) => { log(`${cmd} 를 실행하지 못했다: ${e.code ?? "error"}`); resolve(EXIT_FAILED); });
-    mcp.on("exit", (code) => resolve(code ?? 0));
-  }).finally(stop);
+}
+
+async function runMcp(cfg) {
+  const tunnels = new Set();
+  const stopTunnels = () => {
+    for (const ssh of tunnels) ssh.kill();
+  };
+  process.on("exit", stopTunnels);
+  for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => process.exit(130));
+
+  const spawnCatalog = () => {
+    const { cmd, args, env } = buildMcpCommand({ bin: cfg.bin, port: cfg.port, token: "catalog", exec: cfg.exec, env: process.env });
+    const connectAt = args.indexOf("--connect") + 1;
+    const child = spawn(cmd, args.with(connectAt, CATALOG_CONNECT), { stdio: ["pipe", "pipe", "inherit"], env });
+    child.on("error", (e) => log(`${cmd} 를 실행하지 못했다: ${e.code ?? "error"}`));
+    process.on("exit", () => child.kill());
+    return child;
+  };
+
+  const launch = () =>
+    startSession(cfg, tunnels).catch((e) => {
+      log(e.message);
+      throw e;
+    });
+  return serveLazy({ spawnCatalog, startSession: launch });
 }
 
 async function main(argv, env) {

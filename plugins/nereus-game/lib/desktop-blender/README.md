@@ -16,6 +16,7 @@
 | 파일 | 위치 | 역할 |
 |---|---|---|
 | `desktop-blender.mjs`, `desktop-blender` | 맥, `~/.local/bin/desktop-blender` 로 링크 | ssh 터널 + 기동 + `--connect` 를 한 명령으로. 토큰은 환경변수로만 |
+| `lazy-mcp.mjs` | 맥 | 첫 도구 호출까지 기동을 미루는 MCP 중계 |
 | `blender-hold.ps1` | 데스크탑 `D:\GameDev\tools\` | 헤드리스 Blender 를 `127.0.0.1:<port>` 에만 띄운다. ASCII 전용 |
 
 ## 등록
@@ -25,7 +26,17 @@ claude mcp add --scope user blender -- desktop-blender mcp
 ```
 Codex: `~/.codex/config.toml` 에 `[mcp_servers.blender]` / `command = "desktop-blender"` / `args = ["mcp"]`.
 환경변수: `DESKTOP_BLENDER_PORT`(기본 19876), `RUST_BLENDER_MCP_BIN`(맥 바이너리 경로), `BMCP_EXEC`(`off`·`guarded` 만 받는다).
-데스크탑이 꺼져 있으면 `mcp`·`status` 모두 종료 코드 75 — 3D 단계를 건너뛴다.
+데스크탑이 꺼져 있으면 `status` 는 종료 코드 75, `mcp` 의 도구 호출은 오류 결과로 같은 안내를 돌려준다 — 3D 단계를 건너뛴다.
+
+## 지연 기동
+
+MCP 서버는 세션마다 자동으로 열리므로 시작·`initialize`·`tools/list` 는 맥의 `rust-blender-mcp`(죽은 포트에 `--connect`)가 답하고 데스크탑에 접속하지 않는다.
+첫 `tools/call`(또는 `resources/read`)에서만 Blender 를 띄운다. 동시에 온 호출은 한 번의 기동을 기다리고, 실패하거나 터널이 끊기면 다음 호출에서 다시 시도한다.
+
+- **heavy-lock**: 띄우기 전에 `D:\Orca-Desktop-Work\_out\heavy-lock` 이 있는지 본다. 있으면 띄우지 않고 `owner.txt` 를 알려 준다. 읽기만 하며 잠금을 잡거나 풀지 않는다.
+  잠금을 잡은 작업이 직접 Blender 를 쓸 때는 `DESKTOP_BLENDER_LOCK_OWNER=<owner.txt 에 있는 문자열>` 을 준다(`DESKTOP_BLENDER_LOCK` 으로 경로 변경 가능).
+- **동시 세션**: 포트(기본 19876)를 다른 세션이 쓰면 이유를 돌려준다. GPU 는 한 번에 하나라 포트를 자동으로 바꾸지 않는다.
+- 한 번 띄운 Blender 는 그 MCP 세션이 끝날 때까지 남는다.
 
 ## 데스크탑이 켜진 뒤 (명령 두 개)
 
