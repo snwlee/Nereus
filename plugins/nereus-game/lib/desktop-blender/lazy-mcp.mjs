@@ -7,6 +7,8 @@ import { StringDecoder } from "node:string_decoder";
 
 const REPLAY_ID = "__lazy_initialize__";
 const REPLAY_TIMEOUT_MS = 20_000;
+const INTERNAL_PREFIX = "__idle_";
+const INTERNAL_TIMEOUT_MS = 120_000; // 큰 장면의 복구 사본 저장까지
 const NEEDS_BLENDER = new Set(["tools/call", "resources/read"]);
 
 function onLines(stream, handle) {
@@ -42,15 +44,23 @@ function failureReply(request, text) {
  * @param spawnCatalog () => ChildProcess (stdin·stdout 파이프)
  * @param startSession () => Promise<{ child, tunnel, stop }> — 실패하면 사용자에게 보일 메시지로 throw. stop() 은 정리 결과 문장을 돌려줄 수 있다
  * @param localTools [{ definition, run(args, { release }) => Promise<string> }] — release() 는 띄운 세션을 내리고 정리 결과를 돌려준다(없으면 null)
+ * @param idle { ms, prepare(callTool) => Promise<note> } — 처리 중인 요청 없이 ms 가 지나면 prepare 뒤에 세션을 내린다.
+ *             prepare 가 throw 하면 내리지 않고 다음 주기에 다시 본다. note 는 다음 도구 응답에 덧붙인다
  * @returns 종료 코드. 클라이언트가 stdin 을 닫거나 catalog 가 끝나면 resolve 한다.
  */
-export function serveLazy({ spawnCatalog, startSession, localTools = [], input = process.stdin, output = process.stdout }) {
+export function serveLazy({ spawnCatalog, startSession, localTools = [], idle, log = () => {}, input = process.stdin, output = process.stdout }) {
   const local = new Map(localTools.map((tool) => [tool.definition.name, tool]));
   const listIds = new Set();
   const pending = new Map(); // Blender 가 필요한 요청 중 아직 답이 없는 것: id -> { request, sent }
   let initializeParams = null;
   let session = null; // 기동 중이거나 살아 있는 세션의 Promise. 동시 호출이 공유한다
   let live = null;
+  const internal = new Map(); // 중계가 스스로 보낸 도구 호출: id -> settle
+  let internalCount = 0;
+  let timer = null;
+  let activity = 0; // Blender 가 필요한 요청이 올 때마다 늘어난다
+  let checking = false;
+  let notice = null; // 유휴로 내린 사실. 다음 도구 응답에 한 번 알린다
 
   const write = (line) => output.write(`${line}\n`);
   const send = (child, line) => child.stdin.write(`${line}\n`);
@@ -64,10 +74,61 @@ export function serveLazy({ spawnCatalog, startSession, localTools = [], input =
     write(JSON.stringify({ ...message, result: { ...message.result, tools } }));
   });
 
+  // 처리 중인 요청이 하나도 없을 때만 유휴 시계를 (다시) 건다.
+  function arm() {
+    clearTimeout(timer);
+    timer = null;
+    if (idle && live && !pending.size) timer = setTimeout(goIdle, idle.ms);
+  }
+
+  function settle(id) {
+    if (pending.delete(id)) arm();
+  }
+
+  function callInternal(current, name, args) {
+    const id = `${INTERNAL_PREFIX}${(internalCount += 1)}`;
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => internal.get(id)?.({ error: { message: `${name} 응답이 없다` } }), INTERNAL_TIMEOUT_MS);
+      internal.set(id, ({ result, error }) => {
+        clearTimeout(timeout);
+        internal.delete(id);
+        if (error) reject(new Error(error.message));
+        else resolve(result);
+      });
+      send(current.child, JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }));
+    });
+  }
+
+  async function goIdle() {
+    timer = null;
+    if (checking) return;
+    checking = true;
+    const current = live;
+    const seen = activity;
+    // 확인·저장하는 동안 새 호출이 왔으면 내리지 않는다. 이 검사와 drop 사이에는 await 가 없다.
+    const unchanged = () => live === current && activity === seen && !pending.size;
+    try {
+      const note = await idle.prepare((name, args) => callInternal(current, name, args));
+      if (unchanged()) {
+        notice = note;
+        log("유휴 시간이 지나 Blender 를 내린다");
+        await drop(current, "유휴 반납");
+      }
+    } catch (error) {
+      if (live === current) log(`유휴 반납을 미룬다: ${error.message}`);
+    } finally {
+      checking = false;
+      if (live && !timer) arm();
+    }
+  }
+
   function drop(current, reason) {
     if (live !== current) return;
     live = null;
     session = null;
+    clearTimeout(timer);
+    timer = null;
+    for (const answer of [...internal.values()]) answer({ error: { message: reason } });
     const stopped = current.stop();
     for (const [id, { request, sent }] of pending) {
       if (!sent) continue;
@@ -114,10 +175,18 @@ export function serveLazy({ spawnCatalog, startSession, localTools = [], input =
           ready = true;
           live = current;
           send(child, JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }));
+          arm(); // 기다리던 호출이 모두 취소됐어도 유휴 시계는 돈다
           return resolve(current);
         }
-        if (message.method === undefined) pending.delete(message.id);
-        write(line);
+        if (message.method !== undefined) return write(line);
+        if (String(message.id).startsWith(INTERNAL_PREFIX)) return internal.get(message.id)?.(message);
+        const request = pending.get(message.id)?.request;
+        if (notice && request?.method === "tools/call" && message.result?.content) {
+          const content = [...message.result.content, { type: "text", text: notice }];
+          notice = null;
+          write(JSON.stringify({ ...message, result: { ...message.result, content } }));
+        } else write(line);
+        settle(message.id);
       });
       // 토큰을 읽는 사이에 이미 끝난 터널은 exit 이벤트가 다시 오지 않는다.
       if (tunnel.exitCode !== null || tunnel.signalCode !== null) return fail("데스크탑 터널이 끊겼다. 다시 호출하면 새로 띄운다");
@@ -145,6 +214,9 @@ export function serveLazy({ spawnCatalog, startSession, localTools = [], input =
     if (NEEDS_BLENDER.has(message.method) && message.id !== undefined) {
       const entry = { request: message, sent: false };
       pending.set(message.id, entry);
+      activity += 1;
+      clearTimeout(timer);
+      timer = null;
       ensureSession().then(
         ({ child }) => {
           if (pending.get(message.id) !== entry) return; // 기다리는 동안 취소됐다
@@ -153,8 +225,8 @@ export function serveLazy({ spawnCatalog, startSession, localTools = [], input =
         },
         (error) => {
           if (pending.get(message.id) !== entry) return;
-          pending.delete(message.id);
-          write(JSON.stringify(failureReply(message, error.message)));
+          write(JSON.stringify(failureReply(message, notice ? `${error.message}\n${notice}` : error.message)));
+          settle(message.id);
         },
       );
       return;
@@ -162,7 +234,7 @@ export function serveLazy({ spawnCatalog, startSession, localTools = [], input =
     if (message.method === "notifications/cancelled") {
       const entry = pending.get(message.params?.requestId);
       if (entry) {
-        pending.delete(message.params.requestId);
+        settle(message.params.requestId);
         if (entry.sent && live) send(live.child, line);
         return;
       }
@@ -174,6 +246,7 @@ export function serveLazy({ spawnCatalog, startSession, localTools = [], input =
 
   return new Promise((resolve) => {
     const finish = (code) => {
+      clearTimeout(timer);
       live?.stop();
       catalog.kill();
       resolve(code);

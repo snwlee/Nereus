@@ -15,6 +15,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import net from "node:net";
 import { createLockKeeper, psQuote, runReaper, sshRun } from "./heavy-lock.mjs";
+import { idlePolicy } from "./idle.mjs";
 import { serveLazy } from "./lazy-mcp.mjs";
 
 export const DEFAULTS = Object.freeze({
@@ -158,6 +159,8 @@ function waitReady(ssh) {
 
 /** 터널과 헤드리스 Blender 를 띄우고 거기 붙는 MCP 서버를 실행한다. 연 터널은 tunnels 에 남겨 종료 때 모두 닫는다. */
 async function startSession(cfg, tunnels, keeper) {
+  // 방금 내린 세션의 터널이 포트를 놓을 때까지 기다린다(여기 남은 것은 kill 한 것뿐이다).
+  await Promise.all([...tunnels].map((old) => new Promise((resolve) => old.once("exit", resolve))));
   if (!(await portFree(cfg.port))) {
     throw new Error(`로컬 포트 ${cfg.port} 가 사용 중이다. 다른 세션이 Blender 를 쓰고 있을 수 있다(GPU 는 한 번에 하나). 끝난 뒤 다시 호출한다.`);
   }
@@ -247,7 +250,7 @@ async function runMcp(cfg) {
       log(e.message);
       throw e;
     });
-  return serveLazy({ spawnCatalog, startSession: launch, localTools: lockTools(keeper) });
+  return serveLazy({ spawnCatalog, startSession: launch, localTools: lockTools(keeper), idle: idlePolicy(), log });
 }
 
 async function main(argv, env) {

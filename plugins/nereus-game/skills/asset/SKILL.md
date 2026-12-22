@@ -84,6 +84,7 @@ TRELLIS / PartCrafter  →  Blender MCP  →  엔진
 `desktop-blender` 가 ssh 터널과 헤드리스 Blender 기동을 한 번에 하고 토큰을 환경변수로만 넘긴다(출력·로그·커밋에 남기지 않는다).
 기동은 첫 도구 호출 때 한 번이다(세션 시작만으로는 띄우지 않는다). 도구가 데스크탑 꺼짐·heavy-lock·다른 세션 사용 중을 돌려주면 우회하지 말고 그 에셋을 태스크로 남긴다.
 heavy-lock 은 도구가 잡고 푼다. 네 작업이 이미 잠금을 잡았으면 `desktop_lock` 에 네 task ID 를 넘긴다. 3D 작업이 끝나면 곧바로 `desktop_release` 를 부른다(세션 끝까지 잠금을 쥐지 않는다).
+15분 동안 호출이 없으면 도구가 복구 사본을 저장하고 내린다. 다음 응답이 사본 경로를 알려 주면 `file action=open` 으로 이어서 작업한다.
 파이썬 실행은 `--exec guarded` 고정이다. `full` 로 올리지 않는다.
 
 **먼저** `desktop-blender status` — 종료 코드 75(`offline`)면 데스크탑이 꺼진 것이다. 3D 단계를 **건너뛰고** 그 에셋을 태스크로 남긴 뒤 다른 일을 진행한다.

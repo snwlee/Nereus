@@ -60,5 +60,23 @@
   - Grade: 상 — 동시성과 정리 경로
   - Done when: 세 경우·정리 경로·동시 획득 테스트가 통과한다
 
+- [x] T5. 유휴 자동 반납과 테스트 ssh 차단 [flow]
+  - Files: Create `plugins/nereus-game/lib/desktop-blender/idle.mjs`, `tests/guard/ssh` · Modify `lazy-mcp.mjs`, `desktop-blender.mjs`, `vitest.config.ts` · Test `tests/lib/desktop-blender-lazy.test.ts`
+  - Interfaces: Consumes `serveLazy`, rust-blender-mcp `render status`·`file save_copy` · Produces `idlePolicy(env) => { ms, prepare(callTool) }`
+  - Steps:
+    - [x] 실패 테스트 작성:
+      ```ts
+      it("유휴 시간이 지나면 복구 사본을 저장하고 내린다", async () => {
+        const s = await running({ DESKTOP_BLENDER_IDLE_MINUTES: "0.005" });
+        await until(() => !fs.existsSync(s.lockDir));
+        expect(s.log().some((e) => e.kind === "tool:file")).toBe(true);
+      });
+      ```
+    - [x] 실패 확인: Run `npx vitest run tests/lib/desktop-blender-lazy.test.ts` · Expected: FAIL
+    - [x] 최소 구현: 호출이 없을 때만 타이머, 상태 확인·save_copy 성공 뒤에만 drop
+    - [x] 통과 확인: Run `npx vitest run --maxWorkers=2` · Expected: PASS
+  - Grade: 중 — 타이머와 경합
+  - Done when: 자동 반납·유지 조건·경합·재기동 안내 테스트가 통과한다
+
 ## Global Constraints
 Node 표준 라이브러리만. 데스크탑에서 Blender 를 띄우지 않는다. 토큰은 환경변수로만. 버전 올리기·push 없음.

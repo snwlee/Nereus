@@ -17,6 +17,7 @@
 |---|---|---|
 | `desktop-blender.mjs`, `desktop-blender` | 맥, `~/.local/bin/desktop-blender` 로 링크 | ssh 터널 + 기동 + `--connect` 를 한 명령으로. 토큰은 환경변수로만 |
 | `lazy-mcp.mjs` | 맥 | 첫 도구 호출까지 기동을 미루는 MCP 중계 |
+| `heavy-lock.mjs`, `idle.mjs` | 맥 | 잠금 획득·해제, 유휴 반납 조건 |
 | `blender-hold.ps1` | 데스크탑 `D:\GameDev\tools\` | 헤드리스 Blender 를 `127.0.0.1:<port>` 에만 띄운다. ASCII 전용 |
 
 ## 등록
@@ -35,7 +36,19 @@ MCP 서버는 세션마다 자동으로 열리므로 시작·`initialize`·`tool
 
 - **heavy-lock**: 아래 절.
 - **동시 세션**: 포트(기본 19876)를 다른 세션이 쓰면 이유를 돌려준다. GPU 는 한 번에 하나라 포트를 자동으로 바꾸지 않는다.
-- 띄운 Blender 는 세션이 끝나거나 `desktop_release` 를 부를 때까지 남는다.
+- 띄운 Blender 는 세션이 끝나거나 `desktop_release` 를 부르거나 유휴 시간이 지날 때까지 남는다.
+
+## 유휴 자동 반납
+
+마지막 도구 호출이 끝난 뒤 15분(`DESKTOP_BLENDER_IDLE_MINUTES`, 0 이하·숫자가 아니면 15) 동안 호출이 없으면:
+
+1. `render action=status` 로 백그라운드 작업을 확인한다(`--connect` 세션은 `render start` 를 거절하므로 보통 비어 있다. blocking 렌더·`bake` 는 처리 중인 호출이라 유휴가 아니다).
+2. `file action=save_copy atomic=true` 로 `D:\GameDev\blender-mcp\_out\recovery\idle-<시각>-<난수>.blend` 를 저장한다(`DESKTOP_BLENDER_RECOVERY`). 작업 파일은 덮어쓰지 않는다.
+3. Blender 를 내리고 자기가 만든 잠금이면 푼다. 빌린 잠금은 둔다.
+
+확인이나 저장이 실패하면 내리지 않고 stderr 에 이유를 남긴 뒤 다음 주기에 다시 한다. 저장 중에 새 호출이 오면 취소한다.
+다음 도구 호출은 다시 잠금을 잡고 **새 장면**으로 띄우며, 응답에 복구 사본 경로를 덧붙인다. 되살리려면 `file action=open`. 복구 사본은 자동으로 지우지 않는다.
+`desktop_release` 와 세션 종료는 사본을 저장하지 않는다.
 
 ## heavy-lock
 

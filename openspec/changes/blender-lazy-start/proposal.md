@@ -10,5 +10,7 @@
 - 해제는 맥의 분리된 감시 프로세스가 맡는다(부모가 어떻게 죽어도 stdin EOF). `desktop_release` 로 세션 도중에도 반납한다.
 - 로컬 포트 19876 을 다른 세션이 쓰고 있으면 이유를 알려 준다. 포트 자동 변경은 하지 않는다(GPU 한 번에 하나).
 
+- 마지막 도구 호출 뒤 15분(`DESKTOP_BLENDER_IDLE_MINUTES`) 동안 호출이 없으면 복구 사본을 저장하고 Blender 를 내린다.
+
 ## Impact
 `plugins/nereus-game/lib/desktop-blender/` 만. 데스크탑 스크립트(ps1) 재배포는 필요 없다.

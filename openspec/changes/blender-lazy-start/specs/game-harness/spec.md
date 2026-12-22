@@ -39,3 +39,23 @@ Blender 가 필요한 첫 호출에서 한 번만 띄워야 한다(MUST). 띄우
 #### Scenario: 두 세션이 동시에 시도
 - **WHEN** 두 세션이 같은 순간에 잠금을 잡으려 한다
 - **THEN** 하나만 띄운다
+
+### Requirement: 유휴 Blender 는 장면을 보존한 뒤 내려야 한다
+<!-- id: desktopBlender.idle -->
+<!-- entities: Project -->
+<!-- enforced: plugins/nereus-game/lib/desktop-blender/idle.mjs -->
+
+시스템은 마지막 도구 호출 뒤 유휴 시간이 지나면 복구 사본을 저장한 다음 Blender 를 내리고 자기 잠금을 풀어야 한다(MUST).
+처리 중인 호출·렌더 작업이 있거나 상태 확인·저장에 실패하면 내리지 않아야 한다(MUST NOT). 원본 파일은 덮어쓰지 않아야 한다(MUST NOT).
+
+#### Scenario: 유휴 반납
+- **WHEN** 유휴 시간 동안 호출이 없다
+- **THEN** 복구 사본을 저장하고 내리며, 다음 호출 응답에 그 경로를 알린다
+
+#### Scenario: 저장 실패
+- **WHEN** 복구 사본 저장이 실패한다
+- **THEN** 내리지 않고 다음 주기에 다시 시도한다
+
+#### Scenario: 빌린 잠금
+- **WHEN** 선언한 작업의 잠금 아래에서 유휴가 된다
+- **THEN** Blender 만 내리고 잠금은 남긴다
