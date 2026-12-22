@@ -9,6 +9,9 @@ import path from "node:path";
 
 vi.setConfig({ testTimeout: 60_000 }); // 프로세스를 여러 개 띄우는 테스트라 부하가 높으면 느려진다
 
+// 맥에서 데스크탑을 부리는 래퍼다. 가짜 ssh 가 shebang 스크립트라 Windows 에서는 실행되지 않고 진짜 ssh.exe 로 떨어진다.
+const posixOnly = describe.skipIf(process.platform === "win32");
+
 const SCRIPT = path.resolve("plugins/nereus-game/lib/desktop-blender/desktop-blender.mjs");
 
 const FAKE_SSH = `#!/usr/bin/env node
@@ -198,7 +201,7 @@ async function start(env: Record<string, string> = {}) {
 
 const text = (m: Msg) => m.result.content[0].text as string;
 
-describe("desktop-blender mcp 지연 기동", () => {
+posixOnly("desktop-blender mcp 지연 기동", () => {
   it("initialize 와 tools/list 만으로는 ssh 를 실행하지 않는다", async () => {
     const s = await start();
     await s.handshake();
@@ -318,7 +321,7 @@ async function running(env: Record<string, string> = {}) {
   return s;
 }
 
-describe("heavy-lock", () => {
+posixOnly("heavy-lock", () => {
   it("잠금이 없으면 규약 형식으로 잡고 띄운다", async () => {
     const s = await running();
     expect(s.owner()).toMatch(/^blender-mcp \S+ desktop-blender\nstart \d{4}-\d\d-\d\dT/);
@@ -467,12 +470,7 @@ describe("heavy-lock", () => {
 const IDLE = { DESKTOP_BLENDER_IDLE_MINUTES: "0.005" }; // 300ms
 const up = (s: Awaited<ReturnType<typeof start>>) => s.launched().some((e) => alive(e.pid));
 
-describe("유휴 자동 반납", () => {
-  it("기본값은 15분이고 잘못된 값도 15분이다", () => {
-    expect(idlePolicy({}).ms).toBe(15 * 60_000);
-    for (const v of ["0", "-1", "abc"]) expect(idlePolicy({ DESKTOP_BLENDER_IDLE_MINUTES: v }).ms).toBe(15 * 60_000);
-    expect(idlePolicy({ DESKTOP_BLENDER_IDLE_MINUTES: "2" }).ms).toBe(120_000);
-  });
+posixOnly("유휴 자동 반납", () => {
 
   it("유휴 시간이 지나면 상태를 확인하고 복구 사본을 저장한 뒤 내리고 자기 잠금을 푼다", async () => {
     const s = await running(IDLE);
@@ -565,7 +563,7 @@ describe("유휴 자동 반납", () => {
   });
 });
 
-describe("테스트 ssh 차단", () => {
+posixOnly("테스트 ssh 차단", () => {
   it("가짜가 없어도 PATH 의 ssh 는 저장소의 차단용 스텁이다", () => {
     const r = spawnSync("ssh", ["desktop-agent", "echo ok"], { encoding: "utf8" });
     expect(r.status).toBe(255);
@@ -573,7 +571,7 @@ describe("테스트 ssh 차단", () => {
   });
 });
 
-describe("READY 전에 끊긴 기동 (실측 결함 A)", () => {
+posixOnly("READY 전에 끊긴 기동 (실측 결함 A)", () => {
   it("강제 종료 뒤에 Blender 가 뒤늦게 떠도 그것이 끝날 때까지 잠금을 지우지 않는다", async () => {
     const s = await start({ FAKE_MODE: "latestart", DESKTOP_BLENDER_LATE_START_MS: "1000" });
     await s.handshake();
@@ -599,7 +597,7 @@ describe("READY 전에 끊긴 기동 (실측 결함 A)", () => {
   });
 });
 
-describe("desktop_release 는 원격 종료를 확인한다 (실측 결함 B)", () => {
+posixOnly("desktop_release 는 원격 종료를 확인한다 (실측 결함 B)", () => {
   async function borrowed(env: Record<string, string> = {}) {
     const s = await start({ FAKE_LOCK: foreignLock(), ...env });
     await s.handshake();
@@ -642,6 +640,14 @@ describe("desktop_release 는 원격 종료를 확인한다 (실측 결함 B)", 
     await s.tool("desktop_lock", { task_id: "task_0409de1c7da3" });
     await s.call();
     expect(text(await s.tool("desktop_release"))).toContain("풀지 말고");
+  });
+});
+
+describe("플랫폼과 무관한 불변식", () => {
+  it("기본값은 15분이고 잘못된 값도 15분이다", () => {
+    expect(idlePolicy({}).ms).toBe(15 * 60_000);
+    for (const v of ["0", "-1", "abc"]) expect(idlePolicy({ DESKTOP_BLENDER_IDLE_MINUTES: v }).ms).toBe(15 * 60_000);
+    expect(idlePolicy({ DESKTOP_BLENDER_IDLE_MINUTES: "2" }).ms).toBe(120_000);
   });
 
   it("원격 스크립트는 어떤 Blender 도 종료하지 않는다", () => {
