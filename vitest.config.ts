@@ -7,6 +7,7 @@ export default defineConfig({
     env: { CLAUDE_CONFIG_DIR: "" },
     // node 자식 프로세스를 띄우는 테스트가 많아 부하가 걸리면 기본 5초를 넘긴다.
     testTimeout: 20_000,
+    setupFiles: ["tests/guard/setup.ts"], // 테스트가 실제 ssh 를 쓰지 못하게 한다
     coverage: {
       provider: "v8",
       include: ["plugins/**/*.mjs"],
