@@ -78,5 +78,14 @@
   - Grade: 중 — 타이머와 경합
   - Done when: 자동 반납·유지 조건·경합·재기동 안내 테스트가 통과한다
 
+- [x] T6. 실측 결함 수정(READY 전 끊김의 잠금, 반납 확인)
+  - Files: Modify `heavy-lock.mjs`, `desktop-blender.mjs` · Test `tests/lib/desktop-blender-lazy.test.ts`
+  - Interfaces: Consumes `runReaper` · Produces `waitGone(cfg, pid)`
+  - Steps:
+    - [x] 실패 확인: Run `npx vitest run tests/lib/desktop-blender-lazy.test.ts` · Expected: FAIL
+    - [x] 통과 확인: Run `npx vitest run --maxWorkers=2` · Expected: PASS
+  - Grade: 중 — 원인이 확인된 수정
+  - Done when: 늦게 뜨는 Blender 와 반납 확인 테스트가 통과한다
+
 ## Global Constraints
 Node 표준 라이브러리만. 데스크탑에서 Blender 를 띄우지 않는다. 토큰은 환경변수로만. 버전 올리기·push 없음.

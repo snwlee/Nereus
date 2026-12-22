@@ -42,7 +42,7 @@ function failureReply(request, text) {
 
 /**
  * @param spawnCatalog () => ChildProcess (stdin·stdout 파이프)
- * @param startSession () => Promise<{ child, tunnel, stop }> — 실패하면 사용자에게 보일 메시지로 throw. stop() 은 정리 결과 문장을 돌려줄 수 있다
+ * @param startSession () => Promise<{ child, tunnel, stop }> — 실패하면 사용자에게 보일 메시지로 throw. stop() 은 정리 결과 { ok, text } 를 돌려줄 수 있다
  * @param localTools [{ definition, run(args, { release }) => Promise<string> }] — release() 는 띄운 세션을 내리고 정리 결과를 돌려준다(없으면 null)
  * @param idle { ms, prepare(callTool) => Promise<note> } — 처리 중인 요청 없이 ms 가 지나면 prepare 뒤에 세션을 내린다.
  *             prepare 가 throw 하면 내리지 않고 다음 주기에 다시 본다. note 는 다음 도구 응답에 덧붙인다

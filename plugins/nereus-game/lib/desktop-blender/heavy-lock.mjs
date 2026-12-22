@@ -4,6 +4,9 @@
 //       주인 없는 잠금이 잠깐이라도 생기지 않는다. 다른 작업의 mkdir 방식과도 서로 배타적이다.
 // 해제: 분리된 감시 프로세스(`desktop-blender.mjs reap`)가 맡는다. 래퍼가 어떻게 죽어도 stdin 이 닫히므로 SIGKILL 에도 돈다.
 //       자기 owner 줄이 그대로이고 자기 Blender 가 끝난 잠금만 지운다. 남의 잠금·주인 모를 잠금은 건드리지 않는다.
+// 주의: 맥의 ssh 가 죽어도 데스크탑의 powershell 은 계속 돌아 Blender 를 뒤늦게 띄울 수 있다(실측 2026-12-22).
+//       그래서 기동을 시도했는데 PID 를 모르면 잠시 기다린 뒤, 잠금 시작 이후에 뜬 Blender 가 있는 동안 잠금을 둔다.
+//       남의 Blender 일 수도 있으므로 어떤 프로세스도 종료하지 않는다(해제가 늦어질 뿐이다).
 import { execFile, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import os from "node:os";
@@ -11,6 +14,10 @@ import { fileURLToPath } from "node:url";
 
 const REAPER_SCRIPT = fileURLToPath(new URL("./desktop-blender.mjs", import.meta.url));
 const TASK_ID = /^task_[A-Za-z0-9]{8,}$/;
+const DEFAULT_LATE_START_MS = 60_000; // 끊긴 기동이 Blender 를 띄울 수 있는 시간
+const DEFAULT_GONE_MS = 20_000; // 내린 Blender 가 사라지기를 기다리는 시간
+const GONE_POLL_MS = 500;
+export const lateStartMs = (env = process.env) => Number(env.DESKTOP_BLENDER_LATE_START_MS) || DEFAULT_LATE_START_MS;
 const RELEASE_WAIT_MS = 20_000;
 // 감시 프로세스의 종료 코드별 안내
 const RELEASE_REPORT = {
@@ -45,11 +52,26 @@ function acquireScript(lockDir, owner) {
   ].join("; ");
 }
 
-function releaseScript(lockDir, owner, pid) {
+// PID 를 모를 때(lateCheck)는 owner.txt 의 시작 시각 이후에 뜬 Blender 가 있으면 BUSY. 읽을 수 없는 남의 프로세스는 우리 것이 아니다.
+function releaseScript(lockDir, owner, pid, lateCheck) {
+  const late =
+    "elseif ($late -and ($s=Get-Content -LiteralPath ($l+'\\owner.txt') -ErrorAction SilentlyContinue | Select-Object -Skip 1 -First 1) -and (Get-Process -Name blender -ErrorAction SilentlyContinue | Where-Object { try { $_.StartTime -ge [datetime]$s.Substring(6) } catch { $false } })) { 'BUSY' }";
   return [
-    `$o=${psQuote(owner)}; $l=${psQuote(lockDir)}; $p=${Number(pid) || 0}`,
-    "if (-not (Test-Path -LiteralPath $l)) { 'NONE' } elseif ((Get-Content -LiteralPath ($l+'\\owner.txt') -TotalCount 1 -ErrorAction SilentlyContinue) -cne $o) { 'NOTMINE' } elseif ($p -and (Get-Process -Id $p -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq 'blender' })) { 'BUSY' } else { Remove-Item -LiteralPath $l -Recurse -Force; 'RELEASED' }",
+    `$o=${psQuote(owner)}; $l=${psQuote(lockDir)}; $p=${Number(pid) || 0}; $late=$${lateCheck ? "true" : "false"}`,
+    "if (-not (Test-Path -LiteralPath $l)) { 'NONE' } elseif ((Get-Content -LiteralPath ($l+'\\owner.txt') -TotalCount 1 -ErrorAction SilentlyContinue) -cne $o) { 'NOTMINE' } elseif ($p -and (Get-Process -Id $p -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq 'blender' })) { 'BUSY' } " + late + " else { Remove-Item -LiteralPath $l -Recurse -Force; 'RELEASED' }",
   ].join("; ");
+}
+
+/** 원격 Blender PID 가 사라졌는지 확인한다. 확인하지 못하면(접속 실패 포함) false. */
+export async function waitGone({ host }, pid, env = process.env) {
+  const polls = Math.ceil((Number(env.DESKTOP_BLENDER_GONE_MS) || DEFAULT_GONE_MS) / GONE_POLL_MS);
+  const script = [
+    `$p=${Number(pid) || 0}; $n=${polls}; $r='ALIVE'`,
+    `for ($i=0; $i -le $n; $i++) { if (-not (Get-Process -Id $p -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq 'blender' })) { $r='GONE'; break }; Start-Sleep -Milliseconds ${GONE_POLL_MS} }`,
+    "$r",
+  ].join("; ");
+  const r = await sshRun(host, script, polls * GONE_POLL_MS + 10_000);
+  return lines(r.stdout)[0] === "GONE";
 }
 
 function newOwner() {
@@ -104,7 +126,9 @@ export function createLockKeeper(cfg) {
     },
     /** 잠금을 잡거나 선언한 작업의 잠금을 빌린다. 둘 다 아니면 보일 메시지로 throw. */
     async acquire() {
-      await settleWithin(releasing, RELEASE_WAIT_MS);
+      if ((await settleWithin(releasing, RELEASE_WAIT_MS, "pending")) === "pending") {
+        throw new Error("이전 기동의 heavy-lock 해제를 확인하는 중이다. 1~2분 뒤 다시 호출한다.");
+      }
       const owner = newOwner();
       const reaper = startReaper(owner); // 획득보다 먼저 띄운다. 획득 직후에 죽어도 풀 주체가 있다
       const r = await sshRun(cfg.host, acquireScript(cfg.lockDir, owner), 15_000);
@@ -114,6 +138,8 @@ export function createLockKeeper(cfg) {
         reaper.tell("held");
         let done;
         return {
+          launching: () => reaper.tell("launch"),
+          notLaunched: () => reaper.tell("nolaunch"), // 원격 스크립트가 실패를 알렸다. 뒤늦게 뜰 것이 없다
           tunnel: (pid) => reaper.tell(`ssh ${pid}`),
           blender: (pid) => reaper.tell(`blender ${pid}`),
           release() {
@@ -126,7 +152,7 @@ export function createLockKeeper(cfg) {
         reaper.tell("cancel");
         reaper.finish();
         if (!claimed || !holder[0]?.match(/task_[A-Za-z0-9]+/g)?.includes(claimed)) throw new Error(lockedMessage(holder));
-        return { tunnel() {}, blender() {}, release: async () => "빌린 잠금은 그대로 뒀다." };
+        return { launching() {}, notLaunched() {}, tunnel() {}, blender() {}, release: async () => "빌린 잠금은 그대로 뒀다." };
       }
       reaper.finish(); // 응답이 없었어도 원격에서는 만들어졌을 수 있다
       throw new Error(r.ok ? "heavy-lock 을 만들지 못했다(데스크탑의 _out 폴더를 확인한다)." : OFFLINE);
@@ -163,11 +189,13 @@ export async function runReaper({ host, lockDir }, owner, env = process.env) {
   }
   if (told.has("cancel")) return 0;
   if (told.has("ssh")) await killTunnel(Number(told.get("ssh")));
+  const unknownPid = told.has("launch") && !told.has("nolaunch") && !told.has("blender");
+  if (unknownPid) await sleep(lateStartMs(env)); // 늦게 뜰 시간을 준 뒤에 본다
 
   let settled = told.has("held");
   const attempts = settled ? 120 : 6; // 잡은 잠금은 기본 간격으로 약 10분, 획득이 확인되지 않았으면 30초만 본다
   for (let i = 0; i < attempts; i += 1) {
-    const r = await sshRun(host, releaseScript(lockDir, owner, told.get("blender")), 15_000);
+    const r = await sshRun(host, releaseScript(lockDir, owner, told.get("blender"), unknownPid), 15_000);
     const state = lines(r.stdout)[0];
     if (state === "RELEASED") return 0;
     if (state === "NOTMINE") return 2;

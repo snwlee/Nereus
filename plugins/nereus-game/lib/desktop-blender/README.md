@@ -69,6 +69,14 @@ desktop_release {}                                   # Blender 를 내린다. �
 ```
 
 해제는 분리된 감시 프로세스(`desktop-blender.mjs reap`)가 한다. 래퍼가 `SIGKILL` 로 죽어도 돌고, 남은 ssh 터널을 끊은 뒤 지운다.
+
+**ssh 를 끊어도 데스크탑의 프로세스는 바로 죽지 않는다**(실측 2026-12-22). `powershell` 은 계속 돌아 Blender 를 뒤늦게 띄울 수 있고,
+그 Blender 는 브리지 규칙으로 끝난다: 마지막 클라이언트가 떠난 2초 뒤, 한 번도 접속이 없었으면 60초 뒤. 그래서:
+
+- 기동을 시도했는데 `READY` 전에 끊기면 감시 프로세스는 60초(`DESKTOP_BLENDER_LATE_START_MS`)를 기다린 뒤, 잠금 시작 이후에 뜬 Blender 가 있는 동안 잠금을 둔다.
+  남의 Blender 일 수 있으므로 종료하지 않는다(해제만 늦어진다). 원격 스크립트가 실패 코드를 돌려준 경우는 기다리지 않는다.
+- `desktop_release` 는 원격 PID 가 사라진 것을 확인한 뒤에 내렸다고 답한다. 20초(`DESKTOP_BLENDER_GONE_MS`) 안에 확인하지 못하면 오류로
+  "잠금을 풀지 말라" 고 답한다. 직접 잡은 잠금은 그 뒤 `desktop_release` 를 다시 불러 확인하고 푼다.
 데스크탑에 닿지 않거나 Blender 가 아직 살아 있으면 5초 간격으로 약 10분 다시 시도한다. 그 뒤에도 남는 경우(맥 전원 차단·재부팅, 긴 네트워크 단절, 감시 프로세스까지 종료)는 사람이 확인하고 지운다 —
 owner.txt 1행이 `blender-mcp <맥 이름>:<pid>:<난수> desktop-blender` 이고 데스크탑에 그 Blender 가 없을 때만이다.
 

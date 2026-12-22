@@ -19,7 +19,7 @@ const mode = process.env.FAKE_MODE || "online";
 const lock = process.env.FAKE_LOCK;
 const owner = (/\\$o='([^']*)'/.exec(cmd) || [])[1];
 const kind = cmd.includes("blender-hold") ? "launch" : cmd.includes("Get-Content -Raw") ? "token"
-  : cmd.includes("Directory]::Move") ? "acquire" : cmd.includes("NOTMINE") ? "release" : "other";
+  : cmd.includes("Directory]::Move") ? "acquire" : cmd.includes("NOTMINE") ? "release" : cmd.includes("'ALIVE'") ? "gone" : "other";
 fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ kind, pid: process.pid }) + "\\n");
 if (mode === "offline" || fs.existsSync(lock + ".netdown")) process.exit(255);
 const holder = () => { try { return fs.readFileSync(path.join(lock, "owner.txt"), "utf8"); } catch { return ""; } };
@@ -33,12 +33,24 @@ if (kind === "acquire") {
 if (kind === "release") {
   if (!fs.existsSync(lock)) process.stdout.write("NONE\\n");
   else if (holder().split("\\n")[0] !== owner) process.stdout.write("NOTMINE\\n");
-  else if (fs.existsSync(lock + ".busy")) process.stdout.write("BUSY\\n");
+  else if (fs.existsSync(lock + ".busy") || (!/\\$p=0;/.test(cmd) && fs.existsSync(lock + ".alive"))) process.stdout.write("BUSY\\n");
+  // PID 를 모를 때: 잠금 뒤에 뜬 Blender 가 있으면 BUSY (스크립트가 그 검사를 담고 있을 때만)
+  else if (cmd.includes("StartTime") && fs.existsSync(lock + ".blender")) process.stdout.write("BUSY\\n");
   else { fs.rmSync(lock, { recursive: true }); process.stdout.write("RELEASED\\n"); }
+}
+if (kind === "gone") {
+  const until = Date.now() + Number((/\\$n=(\\d+)/.exec(cmd) || [])[1] || 0) * 500;
+  const poll = () => !fs.existsSync(lock + ".alive") ? process.stdout.write("GONE\\n") : Date.now() > until ? process.stdout.write("ALIVE\\n") : setTimeout(poll, 20);
+  poll();
 }
 const tokenDelay = mode === "shorttunnel" ? 300 : 0;
 if (kind === "token") setTimeout(() => process.stdout.write(JSON.stringify({ pid: 1, token: "T0KEN", tcp: "127.0.0.1:" + process.env.DESKTOP_BLENDER_PORT })), tokenDelay);
-if (kind === "launch") {
+if (kind === "launch" && mode === "dropped") process.exit(255);
+if (kind === "launch" && mode === "latestart") {
+  const code = "const fs=require('fs');const f=process.argv[1];setTimeout(()=>{fs.writeFileSync(f,'');setTimeout(()=>fs.rmSync(f,{force:true}),1500)},500)";
+  require("node:child_process").spawn(process.execPath, ["-e", code, lock + ".blender"], { detached: true, stdio: "ignore" }).unref();
+  setInterval(() => {}, 1000);
+} else if (kind === "launch") {
   setTimeout(() => process.stdout.write(mode === "portbusy" ? "PORT_BUSY 1\\n" : "READY 1 C:\\\\i\\\\1.json\\n"), Number(process.env.FAKE_DELAY || 0));
   if (mode !== "shorttunnel") setInterval(() => {}, 1000);
 }
@@ -135,6 +147,8 @@ async function start(env: Record<string, string> = {}) {
       FAKE_LOCK: lockDir,
       DESKTOP_BLENDER_REAP_RETRY_MS: "50",
       DESKTOP_BLENDER_REAP_SETTLE_MS: "300",
+      DESKTOP_BLENDER_LATE_START_MS: "200",
+      DESKTOP_BLENDER_GONE_MS: "1000",
       DESKTOP_BLENDER_PORT: port,
       ...env,
     },
@@ -178,7 +192,8 @@ async function start(env: Record<string, string> = {}) {
   const owner = () => fs.readFileSync(path.join(lockDir, "owner.txt"), "utf8");
   const set = (name: string, on = true) => (on ? fs.writeFileSync(path.join(dir, name), "") : fs.rmSync(path.join(dir, name)));
   const launched = () => log().filter((e) => e.kind === "launch");
-  return { child, exited, messages, send, request, handshake, call, tool, count, sshCalls, log, port, lockDir, owner, set, launched, stderr: () => stderr };
+  const lockFlag = (name: string, on: boolean) => (on ? fs.writeFileSync(`${lockDir}.${name}`, "") : fs.rmSync(`${lockDir}.${name}`));
+  return { child, exited, messages, send, request, handshake, call, tool, count, sshCalls, log, port, lockDir, owner, set, lockFlag, launched, stderr: () => stderr };
 }
 
 const text = (m: Msg) => m.result.content[0].text as string;
@@ -555,5 +570,82 @@ describe("테스트 ssh 차단", () => {
     const r = spawnSync("ssh", ["desktop-agent", "echo ok"], { encoding: "utf8" });
     expect(r.status).toBe(255);
     expect(r.stderr).toContain("blocked in tests");
+  });
+});
+
+describe("READY 전에 끊긴 기동 (실측 결함 A)", () => {
+  it("강제 종료 뒤에 Blender 가 뒤늦게 떠도 그것이 끝날 때까지 잠금을 지우지 않는다", async () => {
+    const s = await start({ FAKE_MODE: "latestart", DESKTOP_BLENDER_LATE_START_MS: "1000" });
+    await s.handshake();
+    s.send({ id: 99, method: "tools/call", params: { name: "scene" } });
+    await until(() => s.count("launch") === 1);
+    s.child.kill("SIGKILL");
+    const blender = () => fs.existsSync(`${s.lockDir}.blender`);
+    let seen = false;
+    let unlocked = false; // 잠금 없이 Blender 가 떠 있던 순간
+    await until(() => {
+      seen ||= blender();
+      unlocked ||= blender() && !fs.existsSync(s.lockDir);
+      return seen && !blender() && !fs.existsSync(s.lockDir);
+    });
+    expect(unlocked).toBe(false);
+  });
+
+  it("원격 스크립트가 실패를 알린 기동은 기다리지 않고 지운다", async () => {
+    const s = await start({ FAKE_MODE: "portbusy", DESKTOP_BLENDER_LATE_START_MS: "60000" });
+    await s.handshake();
+    await s.call();
+    await until(() => !fs.existsSync(s.lockDir), 5000);
+  });
+});
+
+describe("desktop_release 는 원격 종료를 확인한다 (실측 결함 B)", () => {
+  async function borrowed(env: Record<string, string> = {}) {
+    const s = await start({ FAKE_LOCK: foreignLock(), ...env });
+    await s.handshake();
+    await s.tool("desktop_lock", { task_id: "task_0409de1c7da3" });
+    await s.call();
+    return s;
+  }
+
+  for (const [name, make] of [["빌린 잠금", () => borrowed()], ["자기 잠금", () => running()]] as const) {
+    it(`${name}: Blender 가 사라진 뒤에 내렸다고 답한다`, async () => {
+      const s = await make();
+      s.lockFlag("alive", true);
+      let answered = false;
+      const reply = s.tool("desktop_release").then((r) => ((answered = true), r));
+      await sleep(400);
+      expect(answered).toBe(false);
+      s.lockFlag("alive", false);
+      const r = await reply;
+      expect(r.result.isError).toBeUndefined();
+      expect(text(r)).toContain("내렸다");
+    });
+  }
+
+  it("제한 시간 안에 확인하지 못하면 잠금을 풀지 말라고 답하고 다시 부르면 확인한다", async () => {
+    const s = await borrowed();
+    s.lockFlag("alive", true);
+    const r = await s.tool("desktop_release");
+    expect(r.result.isError).toBe(true);
+    expect(text(r)).toContain("풀지 말고");
+    expect((await s.tool("desktop_release")).result.isError).toBe(true);
+    s.lockFlag("alive", false);
+    const again = await s.tool("desktop_release");
+    expect(again.result.isError).toBeUndefined();
+    expect(text(again)).toContain("확인했다");
+  });
+
+  it("기동이 도중에 끊긴 직후에는 뒤늦게 뜰 수 있다고 답한다", async () => {
+    const s = await start({ FAKE_MODE: "dropped", FAKE_LOCK: foreignLock(), DESKTOP_BLENDER_LATE_START_MS: "60000" });
+    await s.handshake();
+    await s.tool("desktop_lock", { task_id: "task_0409de1c7da3" });
+    await s.call();
+    expect(text(await s.tool("desktop_release"))).toContain("풀지 말고");
+  });
+
+  it("원격 스크립트는 어떤 Blender 도 종료하지 않는다", () => {
+    const src = fs.readFileSync("plugins/nereus-game/lib/desktop-blender/heavy-lock.mjs", "utf8");
+    expect(src).not.toMatch(/Stop-Process|taskkill/);
   });
 });

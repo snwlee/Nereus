@@ -11,10 +11,11 @@
 // 흐름: heavy-lock 획득(heavy-lock.mjs) → ssh -L 로 터널을 열고 같은 세션에서 blender-hold.ps1 이 헤드리스 Blender 를 127.0.0.1 에만 띄운다.
 // READY 가 오면 인스턴스 파일에서 토큰을 메모리로만 읽어 `rust-blender-mcp --connect` 에 환경변수로 넘긴다.
 // 토큰은 인자·출력·로그·파일 어디에도 남기지 않는다(Blender 를 다시 띄울 때마다 바뀌는 값이다).
-// MCP 가 끝나면 터널이 닫히고 Blender 는 마지막 클라이언트가 떠난 2초 뒤 스스로 끝난다 → GPU 가 풀린다.
+// MCP 가 끝나면 Blender 는 마지막 클라이언트가 떠난 2초 뒤(한 번도 붙지 않았으면 60초 뒤) 스스로 끝난다 → GPU 가 풀린다.
+// ssh 를 끊는 것만으로는 데스크탑의 프로세스가 죽지 않는다(실측). 반납은 원격 PID 가 사라진 것을 확인한 뒤에 답한다.
 import { spawn, spawnSync } from "node:child_process";
 import net from "node:net";
-import { createLockKeeper, psQuote, runReaper, sshRun } from "./heavy-lock.mjs";
+import { createLockKeeper, lateStartMs, psQuote, runReaper, sshRun, waitGone } from "./heavy-lock.mjs";
 import { idlePolicy } from "./idle.mjs";
 import { serveLazy } from "./lazy-mcp.mjs";
 
@@ -158,24 +159,45 @@ function waitReady(ssh) {
 }
 
 /** 터널과 헤드리스 Blender 를 띄우고 거기 붙는 MCP 서버를 실행한다. 연 터널은 tunnels 에 남겨 종료 때 모두 닫는다. */
-async function startSession(cfg, tunnels, keeper) {
+// 내린(또는 끊긴) Blender 가 끝났는지 모를 때 남기는 것: { pid } 또는 뒤늦게 뜰 수 있는 시한 { until }
+function stillAliveMessage(lingering) {
+  const what = lingering.pid ? `Blender(PID ${lingering.pid})가 아직 살아 있는 것으로 보인다` : "기동이 도중에 끊겨 Blender 가 뒤늦게 떴을 수 있다";
+  return `${what}. 네가 직접 잡은 heavy-lock 을 풀지 말고 1~2분 뒤 desktop_release 를 다시 부른다. 이 세션이 만든 잠금은 Blender 가 끝난 뒤 자동으로 지워진다.`;
+}
+
+/** 내린 뒤의 확인. 원격 PID 가 사라진 것을 본 다음에 잠금을 푼다. */
+async function confirmStopped(cfg, pid, lease, state) {
+  if (await waitGone(cfg, pid)) return { ok: true, text: `Blender 를 내렸다. ${await lease.release()}` };
+  state.lingering = { pid };
+  lease.release(); // 감시 프로세스가 PID 가 사라질 때까지 잠금을 들고 있는다
+  return { ok: false, text: stillAliveMessage(state.lingering) };
+}
+
+async function startSession(cfg, tunnels, keeper, state) {
+  await state.stopping; // 방금 내린 Blender 의 종료 확인이 끝난 뒤에 다시 띄운다
   // 방금 내린 세션의 터널이 포트를 놓을 때까지 기다린다(여기 남은 것은 kill 한 것뿐이다).
   await Promise.all([...tunnels].map((old) => new Promise((resolve) => old.once("exit", resolve))));
   if (!(await portFree(cfg.port))) {
     throw new Error(`로컬 포트 ${cfg.port} 가 사용 중이다. 다른 세션이 Blender 를 쓰고 있을 수 있다(GPU 는 한 번에 하나). 끝난 뒤 다시 호출한다.`);
   }
   const lease = await keeper.acquire();
+  lease.launching();
   const ssh = spawn("ssh", buildSshArgs(cfg), { stdio: ["ignore", "pipe", "inherit"] });
   lease.tunnel(ssh.pid);
   tunnels.add(ssh);
   ssh.on("exit", () => tunnels.delete(ssh));
+  let pid = 0;
+  let failedRemotely = false;
   try {
     const ready = await waitReady(ssh);
     if (ready.kind !== "ready") {
       const busy = ready.code === "PORT_BUSY" ? " 데스크탑에서 다른 Blender 가 그 포트를 쓰고 있다." : "";
+      failedRemotely = !/^(READY_TIMEOUT|SSH_)/.test(ready.code);
       throw new Error(`Blender 를 띄우지 못했다: ${ready.code}.${busy}`);
     }
-    lease.blender(ready.pid);
+    pid = ready.pid;
+    state.lingering = null;
+    lease.blender(pid);
     const info = await readToken(cfg, ready.instancePath);
     const { cmd, args, env } = buildMcpCommand({ bin: cfg.bin, port: cfg.port, token: info.token, exec: cfg.exec, env: process.env });
     ssh.stdout.resume(); // 이후 ssh 의 stdout 은 쓰지 않는다
@@ -183,21 +205,37 @@ async function startSession(cfg, tunnels, keeper) {
     const killChild = () => child.kill();
     process.once("exit", killChild);
     child.once("exit", () => process.off("exit", killChild));
+    let stopped;
     const stop = () => {
       child.kill();
       ssh.kill();
-      return lease.release();
+      stopped ??= state.stopping = confirmStopped(cfg, pid, lease, state);
+      return stopped;
     };
     return { child, tunnel: ssh, stop };
   } catch (e) {
     ssh.kill();
+    if (failedRemotely) lease.notLaunched();
+    // 원격 스크립트의 60초 무접속 종료까지 넉넉히 잡는다
+    else state.lingering = pid ? { pid } : { pid: 0, until: Date.now() + lateStartMs() + 60_000 };
     lease.release();
     throw e;
   }
 }
 
+/** 띄운 세션이 없을 때: 전에 확인하지 못한 Blender 가 있으면 다시 본다. */
+async function recheck(cfg, state) {
+  await state.stopping;
+  const { lingering } = state;
+  if (!lingering) return null;
+  const alive = lingering.pid ? !(await waitGone(cfg, lingering.pid)) : Date.now() < lingering.until;
+  if (alive) return { ok: false, text: stillAliveMessage(lingering) };
+  state.lingering = null;
+  return { ok: true, text: "Blender 가 끝난 것을 확인했다." };
+}
+
 /** Blender 를 띄우지 않고 처리하는 도구. 세션 도중에 받은 차례를 알리고, 세션을 끝내지 않고 GPU 와 잠금을 돌려준다. */
-function lockTools(keeper) {
+function lockTools(cfg, keeper, state) {
   return [
     {
       definition: {
@@ -219,9 +257,10 @@ function lockTools(keeper) {
         inputSchema: { type: "object", properties: {} },
       },
       async run(_args, { release }) {
-        const result = await release();
+        const result = (await release()) ?? (await recheck(cfg, state));
+        if (result && !result.ok) throw new Error(result.text);
         keeper.unclaim();
-        return result === null ? "이 세션에 띄운 Blender 가 없다." : `Blender 를 내렸다. ${result ?? ""}`.trim();
+        return result?.text ?? "이 세션에 띄운 Blender 가 없다.";
       },
     },
   ];
@@ -229,6 +268,7 @@ function lockTools(keeper) {
 
 async function runMcp(cfg) {
   const keeper = createLockKeeper(cfg);
+  const state = { lingering: null, stopping: null };
   const tunnels = new Set();
   const stopTunnels = () => {
     for (const ssh of tunnels) ssh.kill();
@@ -246,11 +286,11 @@ async function runMcp(cfg) {
   };
 
   const launch = () =>
-    startSession(cfg, tunnels, keeper).catch((e) => {
+    startSession(cfg, tunnels, keeper, state).catch((e) => {
       log(e.message);
       throw e;
     });
-  return serveLazy({ spawnCatalog, startSession: launch, localTools: lockTools(keeper), idle: idlePolicy(), log });
+  return serveLazy({ spawnCatalog, startSession: launch, localTools: lockTools(cfg, keeper, state), idle: idlePolicy(), log });
 }
 
 async function main(argv, env) {
