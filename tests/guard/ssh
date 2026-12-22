@@ -1,0 +1,4 @@
+#!/bin/sh
+# 테스트가 실제 데스크탑에 닿지 않게 하는 차단용 ssh. tests/guard/setup.ts 가 PATH 맨 앞에 둔다.
+echo "ssh blocked in tests: $*" >&2
+exit 255
