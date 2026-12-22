@@ -33,10 +33,31 @@ Codex: `~/.codex/config.toml` 에 `[mcp_servers.blender]` / `command = "desktop-
 MCP 서버는 세션마다 자동으로 열리므로 시작·`initialize`·`tools/list` 는 맥의 `rust-blender-mcp`(죽은 포트에 `--connect`)가 답하고 데스크탑에 접속하지 않는다.
 첫 `tools/call`(또는 `resources/read`)에서만 Blender 를 띄운다. 동시에 온 호출은 한 번의 기동을 기다리고, 실패하거나 터널이 끊기면 다음 호출에서 다시 시도한다.
 
-- **heavy-lock**: 띄우기 전에 `D:\Orca-Desktop-Work\_out\heavy-lock` 이 있는지 본다. 있으면 띄우지 않고 `owner.txt` 를 알려 준다. 읽기만 하며 잠금을 잡거나 풀지 않는다.
-  잠금을 잡은 작업이 직접 Blender 를 쓸 때는 `DESKTOP_BLENDER_LOCK_OWNER=<owner.txt 에 있는 문자열>` 을 준다(`DESKTOP_BLENDER_LOCK` 으로 경로 변경 가능).
+- **heavy-lock**: 아래 절.
 - **동시 세션**: 포트(기본 19876)를 다른 세션이 쓰면 이유를 돌려준다. GPU 는 한 번에 하나라 포트를 자동으로 바꾸지 않는다.
-- 한 번 띄운 Blender 는 그 MCP 세션이 끝날 때까지 남는다.
+- 띄운 Blender 는 세션이 끝나거나 `desktop_release` 를 부를 때까지 남는다.
+
+## heavy-lock
+
+잠금은 `D:\Orca-Desktop-Work\_out\heavy-lock\owner.txt`(1행 주인, 2행 `start <시각>`). `DESKTOP_BLENDER_LOCK` 으로 경로를 바꿀 수 있다.
+
+| 첫 도구 호출 때 | 동작 |
+|---|---|
+| 잠금 없음 | owner.txt 를 담은 임시 디렉터리를 rename 해 원자적으로 잡고 띄운다. 끝나면 자기 잠금만 지운다 |
+| 이 세션이 선언한 작업의 잠금 | 띄운다. 지우지 않는다 |
+| 그 밖의 잠금 | 띄우지 않고 주인을 알려 준다(task ID 는 줄여서) |
+
+차례를 받아 잠금을 직접 잡은 작업은 세션 도중에 MCP 도구로 알린다. 선언은 그 MCP 프로세스 메모리에만 남는다.
+
+```
+desktop_lock    {"task_id": "task_b467c90819ae"}   # 자기 Dispatch 의 Task ID. owner.txt 1행의 task ID 와 정확히 같아야 한다
+scene           {}                                   # 이제 빌린 잠금 아래에서 띄운다
+desktop_release {}                                   # Blender 를 내린다. 그 다음에 자기 잠금을 푼다
+```
+
+해제는 분리된 감시 프로세스(`desktop-blender.mjs reap`)가 한다. 래퍼가 `SIGKILL` 로 죽어도 돌고, 남은 ssh 터널을 끊은 뒤 지운다.
+데스크탑에 닿지 않거나 Blender 가 아직 살아 있으면 5초 간격으로 약 10분 다시 시도한다. 그 뒤에도 남는 경우(맥 전원 차단·재부팅, 긴 네트워크 단절, 감시 프로세스까지 종료)는 사람이 확인하고 지운다 —
+owner.txt 1행이 `blender-mcp <맥 이름>:<pid>:<난수> desktop-blender` 이고 데스크탑에 그 Blender 가 없을 때만이다.
 
 ## 데스크탑이 켜진 뒤 (명령 두 개)
 

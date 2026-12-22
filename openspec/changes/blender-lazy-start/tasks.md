@@ -39,5 +39,26 @@
   - Grade: 하 — 문구
   - Done when: 지연 기동·heavy-lock·`DESKTOP_BLENDER_LOCK_OWNER` 가 README 에 적혀 있다
 
+- [x] T4. heavy-lock 획득·해제와 주인 선언 [flow]
+  - Files: Create `plugins/nereus-game/lib/desktop-blender/heavy-lock.mjs` · Modify `lazy-mcp.mjs`, `desktop-blender.mjs` · Test `tests/lib/desktop-blender-lazy.test.ts`
+  - Interfaces: Consumes `serveLazy` · Produces `acquireScript(lockDir, owner)`, `releaseScript(lockDir, owner, pid)`, 도구 `desktop_lock`, `desktop_release`
+  - Steps:
+    - [x] 실패 테스트 작성:
+      ```ts
+      it("잠금이 없으면 잡고 띄운 뒤 세션이 끝나면 지운다", async () => {
+        const s = await start();
+        await s.handshake();
+        await s.call();
+        expect(fs.existsSync(s.lockDir)).toBe(true);
+        s.child.stdin!.end();
+        await until(() => !fs.existsSync(s.lockDir));
+      });
+      ```
+    - [x] 실패 확인: Run `npx vitest run tests/lib/desktop-blender-lazy.test.ts` · Expected: FAIL
+    - [x] 최소 구현: 임시 디렉터리 rename 획득, 분리된 감시 프로세스 해제
+    - [x] 통과 확인: Run `npm test` · Expected: PASS
+  - Grade: 상 — 동시성과 정리 경로
+  - Done when: 세 경우·정리 경로·동시 획득 테스트가 통과한다
+
 ## Global Constraints
 Node 표준 라이브러리만. 데스크탑에서 Blender 를 띄우지 않는다. 토큰은 환경변수로만. 버전 올리기·push 없음.

@@ -1,21 +1,40 @@
 // 지연 기동 통합 테스트. 실제 래퍼를 띄우되 ssh 와 rust-blender-mcp 는 PATH·환경변수로 가짜를 끼운다(원격 접속 없음).
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { spawn, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 
+vi.setConfig({ testTimeout: 60_000 }); // 프로세스를 여러 개 띄우는 테스트라 부하가 높으면 느려진다
+
 const SCRIPT = path.resolve("plugins/nereus-game/lib/desktop-blender/desktop-blender.mjs");
 
 const FAKE_SSH = `#!/usr/bin/env node
 const fs = require("node:fs");
+const path = require("node:path");
 const cmd = process.argv[process.argv.length - 1];
 const mode = process.env.FAKE_MODE || "online";
-const kind = cmd.includes("blender-hold") ? "launch" : cmd.includes("Get-Content -Raw") ? "token" : "check";
+const lock = process.env.FAKE_LOCK;
+const owner = (/\\$o='([^']*)'/.exec(cmd) || [])[1];
+const kind = cmd.includes("blender-hold") ? "launch" : cmd.includes("Get-Content -Raw") ? "token"
+  : cmd.includes("Directory]::Move") ? "acquire" : cmd.includes("NOTMINE") ? "release" : "other";
 fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ kind, pid: process.pid }) + "\\n");
-if (mode === "offline") process.exit(255);
-if (kind === "check") process.stdout.write(mode === "locked" ? "LOCKED\\nfd3d worker task_123 analyze\\nstart 2026-12-22T08:37:16\\n" : "ok\\n");
+if (mode === "offline" || fs.existsSync(lock + ".netdown")) process.exit(255);
+const holder = () => { try { return fs.readFileSync(path.join(lock, "owner.txt"), "utf8"); } catch { return ""; } };
+if (kind === "acquire") {
+  const tmp = lock + ".tmp-" + process.pid;
+  fs.mkdirSync(tmp);
+  fs.writeFileSync(path.join(tmp, "owner.txt"), owner + "\\nstart 2026-12-22T08:37:16\\n");
+  try { if (fs.existsSync(lock) && !fs.readdirSync(lock).length) throw 0; fs.renameSync(tmp, lock); process.stdout.write("ACQUIRED\\n"); }
+  catch { fs.rmSync(tmp, { recursive: true }); process.stdout.write("LOCKED\\n" + holder()); if (!holder()) process.exitCode = 1; }
+}
+if (kind === "release") {
+  if (!fs.existsSync(lock)) process.stdout.write("NONE\\n");
+  else if (holder().split("\\n")[0] !== owner) process.stdout.write("NOTMINE\\n");
+  else if (fs.existsSync(lock + ".busy")) process.stdout.write("BUSY\\n");
+  else { fs.rmSync(lock, { recursive: true }); process.stdout.write("RELEASED\\n"); }
+}
 const tokenDelay = mode === "shorttunnel" ? 300 : 0;
 if (kind === "token") setTimeout(() => process.stdout.write(JSON.stringify({ pid: 1, token: "T0KEN", tcp: "127.0.0.1:" + process.env.DESKTOP_BLENDER_PORT })), tokenDelay);
 if (kind === "launch") {
@@ -71,7 +90,7 @@ const alive = (pid: number) => {
   }
 };
 
-async function until(fn: () => boolean, ms = 5000) {
+async function until(fn: () => boolean, ms = 20_000) {
   const end = Date.now() + ms;
   while (!fn()) {
     if (Date.now() > end) throw new Error("timeout");
@@ -84,6 +103,7 @@ async function start(env: Record<string, string> = {}) {
   fs.writeFileSync(path.join(dir, "ssh"), FAKE_SSH, { mode: 0o755 });
   fs.writeFileSync(path.join(dir, "bmcp"), FAKE_MCP, { mode: 0o755 });
   const logFile = path.join(dir, "log");
+  const lockDir = env.FAKE_LOCK ?? path.join(dir, "heavy-lock");
   fs.writeFileSync(logFile, "");
   const port = env.DESKTOP_BLENDER_PORT ?? String(await freePort());
   const child: ChildProcess = spawn(process.execPath, [SCRIPT, "mcp"], {
@@ -93,6 +113,12 @@ async function start(env: Record<string, string> = {}) {
       PATH: `${dir}${path.delimiter}${process.env.PATH}`,
       RUST_BLENDER_MCP_BIN: path.join(dir, "bmcp"),
       FAKE_LOG: logFile,
+      // 가짜 ssh 가 지워진 뒤에 남은 감시 프로세스가 실제 데스크탑에 닿지 않게 한다
+      DESKTOP_BLENDER_HOST: "bmcp-test.invalid",
+      DESKTOP_BLENDER_LOCK: "T:\\fake\\heavy-lock",
+      FAKE_LOCK: lockDir,
+      DESKTOP_BLENDER_REAP_RETRY_MS: "50",
+      DESKTOP_BLENDER_REAP_SETTLE_MS: "300",
       DESKTOP_BLENDER_PORT: port,
       ...env,
     },
@@ -129,9 +155,11 @@ async function start(env: Record<string, string> = {}) {
     send({ method: "notifications/initialized" });
   };
   const count = (kind: string) => log().filter((e) => e.kind === kind).length;
-  const sshCalls = () => log().filter((e) => ["check", "launch", "token"].includes(e.kind));
+  const sshCalls = () => log().filter((e) => ["acquire", "release", "launch", "token", "other"].includes(e.kind));
   const call = () => request("tools/call", { name: "scene", arguments: {} });
-  return { child, exited, messages, send, request, handshake, call, count, sshCalls, log, port };
+  const tool = (name: string, args: object = {}) => request("tools/call", { name, arguments: args });
+  const owner = () => fs.readFileSync(path.join(lockDir, "owner.txt"), "utf8");
+  return { child, exited, messages, send, request, handshake, call, tool, count, sshCalls, log, port, lockDir, owner };
 }
 
 const text = (m: Msg) => m.result.content[0].text as string;
@@ -141,7 +169,7 @@ describe("desktop-blender mcp 지연 기동", () => {
     const s = await start();
     await s.handshake();
     const list = await s.request("tools/list");
-    expect(list.result.tools).toHaveLength(1);
+    expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(["scene", "desktop_lock", "desktop_release"]);
     expect(s.sshCalls()).toEqual([]);
   });
 
@@ -169,26 +197,10 @@ describe("desktop-blender mcp 지연 기동", () => {
     const r = await s.call();
     expect(r.result.isError).toBe(true);
     expect(text(r)).toContain("꺼져 있음");
-    expect((await s.request("tools/list")).result.tools).toHaveLength(1);
+    expect((await s.request("tools/list")).result.tools).toHaveLength(3);
     await s.call();
-    expect(s.count("check")).toBe(2);
+    expect(s.count("acquire")).toBe(2);
     expect(s.count("launch")).toBe(0);
-  });
-
-  it("heavy-lock 이 잡혀 있으면 띄우지 않고 소유자를 알려 준다", async () => {
-    const s = await start({ FAKE_MODE: "locked" });
-    await s.handshake();
-    const r = await s.call();
-    expect(r.result.isError).toBe(true);
-    expect(text(r)).toContain("fd3d worker task_123");
-    expect(s.count("launch")).toBe(0);
-  });
-
-  it("heavy-lock 소유자가 이 세션이면 띄운다", async () => {
-    const s = await start({ FAKE_MODE: "locked", DESKTOP_BLENDER_LOCK_OWNER: "task_123" });
-    await s.handshake();
-    await s.call().then((r) => expect(r.result.isError).toBeUndefined());
-    expect(s.count("launch")).toBe(1);
   });
 
   it("다른 세션이 로컬 포트를 쓰고 있으면 원격 기동 없이 알려 준다", async () => {
@@ -249,5 +261,171 @@ describe("desktop-blender mcp 지연 기동", () => {
     s.child.stdin!.end();
     expect(await s.exited).toBe(0);
     await until(() => s.log().every((e) => !alive(e.pid)));
+  });
+});
+
+const FOREIGN = "fd3d worker task_0409de1c7da3 analyze+test";
+
+function foreignLock(line = FOREIGN) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "lazy-lock-"));
+  const dir = path.join(root, "heavy-lock");
+  fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, "owner.txt"), `${line}\nstart 2026-12-22T08:37:16\n`);
+  cleanups.push(() => fs.rmSync(root, { recursive: true, force: true }));
+  return dir;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function running(env: Record<string, string> = {}) {
+  const s = await start(env);
+  await s.handshake();
+  expect((await s.call()).result.isError).toBeUndefined();
+  return s;
+}
+
+describe("heavy-lock", () => {
+  it("잠금이 없으면 규약 형식으로 잡고 띄운다", async () => {
+    const s = await running();
+    expect(s.owner()).toMatch(/^blender-mcp \S+ desktop-blender\nstart \d{4}-\d\d-\d\dT/);
+    expect(s.log().findIndex((e) => e.kind === "acquire")).toBeLessThan(s.log().findIndex((e) => e.kind === "launch"));
+  });
+
+  for (const [name, end] of [
+    ["stdin 종료", (c: ChildProcess) => c.stdin!.end()],
+    ["SIGTERM", (c: ChildProcess) => c.kill("SIGTERM")],
+    ["강제 종료(SIGKILL)", (c: ChildProcess) => c.kill("SIGKILL")],
+  ] as const) {
+    it(`${name} 뒤에 자기 잠금을 지운다`, async () => {
+      const s = await running();
+      end(s.child);
+      await until(() => !fs.existsSync(s.lockDir));
+      const launch = s.log().find((e) => e.kind === "launch")!;
+      await until(() => !alive(launch.pid));
+    });
+  }
+
+  it("기동 중에 강제 종료돼도 남은 터널을 끊고 잠금을 지운다", async () => {
+    const s = await start({ FAKE_DELAY: "60000" });
+    await s.handshake();
+    s.send({ id: 99, method: "tools/call", params: { name: "scene" } });
+    await until(() => s.count("launch") === 1);
+    s.child.kill("SIGKILL");
+    const launch = s.log().find((e) => e.kind === "launch")!;
+    await until(() => !alive(launch.pid) && !fs.existsSync(s.lockDir));
+  });
+
+  it("기동 실패면 잠금을 지운다", async () => {
+    const s = await start({ FAKE_MODE: "portbusy" });
+    await s.handshake();
+    await s.call();
+    await until(() => !fs.existsSync(s.lockDir));
+  });
+
+  it("터널이 끊기면 잠금을 지우고 다음 호출에서 다시 잡는다", async () => {
+    const s = await running();
+    process.kill(s.log().find((e) => e.kind === "launch")!.pid, "SIGKILL");
+    await until(() => !fs.existsSync(s.lockDir));
+    expect((await s.call()).result.isError).toBeUndefined();
+    expect(fs.existsSync(s.lockDir)).toBe(true);
+  });
+
+  it("Blender 가 아직 살아 있거나 데스크탑에 닿지 않으면 지우지 않고 다시 시도한다", async () => {
+    const s = await running();
+    fs.writeFileSync(`${s.lockDir}.netdown`, "");
+    s.child.kill("SIGKILL");
+    await sleep(300);
+    expect(fs.existsSync(s.lockDir)).toBe(true);
+    fs.writeFileSync(`${s.lockDir}.busy`, "");
+    fs.rmSync(`${s.lockDir}.netdown`);
+    await sleep(300);
+    expect(fs.existsSync(s.lockDir)).toBe(true);
+    fs.rmSync(`${s.lockDir}.busy`);
+    await until(() => !fs.existsSync(s.lockDir));
+  });
+
+  it("그 사이 주인이 바뀐 잠금은 지우지 않는다", async () => {
+    const s = await running();
+    fs.writeFileSync(path.join(s.lockDir, "owner.txt"), `${FOREIGN}\n`);
+    s.child.stdin!.end();
+    await until(() => s.count("release") >= 1);
+    await sleep(200);
+    expect(s.owner()).toContain(FOREIGN);
+  });
+
+  it("남의 잠금이면 띄우지 않고 주인을 알려 주되 task ID 는 베낄 수 없게 줄인다", async () => {
+    const s = await start({ FAKE_LOCK: foreignLock() });
+    await s.handshake();
+    const r = await s.call();
+    expect(r.result.isError).toBe(true);
+    expect(text(r)).toContain("fd3d worker task_0409…");
+    expect(text(r)).not.toContain("task_0409de1c7da3");
+    expect(text(r)).toContain("desktop_lock");
+    expect(s.count("launch")).toBe(0);
+    s.child.stdin!.end();
+    await s.exited;
+    await sleep(500);
+    expect(s.owner()).toContain(FOREIGN);
+  });
+
+  it("owner.txt 가 없는 잠금도 남의 것으로 보고 건드리지 않는다", async () => {
+    const dir = foreignLock();
+    fs.rmSync(path.join(dir, "owner.txt"));
+    const s = await start({ FAKE_LOCK: dir });
+    await s.handshake();
+    expect(text(await s.call())).toContain("알 수 없음");
+    expect(s.count("launch")).toBe(0);
+    s.child.stdin!.end();
+    await s.exited;
+    expect(fs.existsSync(dir)).toBe(true);
+  });
+
+  it("세션 도중 자기 task ID 를 선언하면 그 잠금을 빌려 쓰고 끝나도 남긴다", async () => {
+    const s = await start({ FAKE_LOCK: foreignLock() });
+    await s.handshake();
+    expect((await s.call()).result.isError).toBe(true);
+    expect((await s.tool("desktop_lock", { task_id: "task_0409de1c7da3" })).result.isError).toBeUndefined();
+    expect((await s.call()).result.isError).toBeUndefined();
+    expect(s.count("launch")).toBe(1);
+    s.child.stdin!.end();
+    await s.exited;
+    await sleep(500);
+    expect(s.owner()).toContain(FOREIGN);
+  });
+
+  it("다른 task ID·부분 문자열·형식이 아닌 값으로는 통과하지 못한다", async () => {
+    const s = await start({ FAKE_LOCK: foreignLock(), DESKTOP_BLENDER_LOCK_OWNER: "worker" });
+    await s.handshake();
+    for (const task_id of ["worker", "task_", "task_0409", "task_ffffffffffff"]) {
+      await s.tool("desktop_lock", { task_id });
+      expect((await s.call()).result.isError).toBe(true);
+    }
+    expect(s.count("launch")).toBe(0);
+  });
+
+  it("두 세션이 동시에 잡으려 하면 하나만 띄운다", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "lazy-race-"));
+    cleanups.push(() => fs.rmSync(root, { recursive: true, force: true }));
+    const FAKE_LOCK = path.join(root, "heavy-lock");
+    const a = await start({ FAKE_LOCK });
+    const b = await start({ FAKE_LOCK });
+    await Promise.all([a.handshake(), b.handshake()]);
+    const replies = await Promise.all([a.call(), b.call()]);
+    expect(replies.filter((r) => r.result.isError).length).toBe(1);
+    expect(a.count("launch") + b.count("launch")).toBe(1);
+    expect(fs.existsSync(FAKE_LOCK)).toBe(true);
+    a.child.stdin!.end();
+    b.child.stdin!.end();
+    await until(() => !fs.existsSync(FAKE_LOCK));
+  });
+
+  it("desktop_release 는 Blender 를 내리고 자기 잠금을 지운 뒤 답한다", async () => {
+    const s = await running();
+    const r = await s.tool("desktop_release");
+    expect(text(r)).toContain("내렸다");
+    expect(fs.existsSync(s.lockDir)).toBe(false);
+    await until(() => !alive(s.log().find((e) => e.kind === "launch")!.pid));
+    expect((await s.call()).result.isError).toBeUndefined();
+    expect(s.count("launch")).toBe(2);
   });
 });

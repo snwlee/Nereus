@@ -2,6 +2,7 @@
 //
 // 초기화·도구 목록 등은 "catalog"(Blender 에 붙지 않은 로컬 rust-blender-mcp)가 답한다.
 // tools/call·resources/read 가 처음 오면 startSession() 으로 한 번만 띄우고, 클라이언트의 initialize 를 재현한 뒤 넘긴다.
+// localTools 는 Blender 없이 여기서 처리하는 도구다(잠금 선언·반납). 도구 목록에 덧붙인다.
 import { StringDecoder } from "node:string_decoder";
 
 const REPLAY_ID = "__lazy_initialize__";
@@ -39,10 +40,13 @@ function failureReply(request, text) {
 
 /**
  * @param spawnCatalog () => ChildProcess (stdin·stdout 파이프)
- * @param startSession () => Promise<{ child, tunnel, stop }> — 실패하면 사용자에게 보일 메시지로 throw
+ * @param startSession () => Promise<{ child, tunnel, stop }> — 실패하면 사용자에게 보일 메시지로 throw. stop() 은 정리 결과 문장을 돌려줄 수 있다
+ * @param localTools [{ definition, run(args, { release }) => Promise<string> }] — release() 는 띄운 세션을 내리고 정리 결과를 돌려준다(없으면 null)
  * @returns 종료 코드. 클라이언트가 stdin 을 닫거나 catalog 가 끝나면 resolve 한다.
  */
-export function serveLazy({ spawnCatalog, startSession, input = process.stdin, output = process.stdout }) {
+export function serveLazy({ spawnCatalog, startSession, localTools = [], input = process.stdin, output = process.stdout }) {
+  const local = new Map(localTools.map((tool) => [tool.definition.name, tool]));
+  const listIds = new Set();
   const pending = new Map(); // Blender 가 필요한 요청 중 아직 답이 없는 것: id -> { request, sent }
   let initializeParams = null;
   let session = null; // 기동 중이거나 살아 있는 세션의 Promise. 동시 호출이 공유한다
@@ -53,18 +57,38 @@ export function serveLazy({ spawnCatalog, startSession, input = process.stdin, o
 
   const catalog = spawnCatalog();
   catalog.stdin.on("error", () => {});
-  onLines(catalog.stdout, write);
+  onLines(catalog.stdout, (line) => {
+    const message = parse(line);
+    if (!listIds.delete(message.id) || !message.result?.tools || message.result.nextCursor) return write(line);
+    const tools = [...message.result.tools, ...localTools.map((tool) => tool.definition)];
+    write(JSON.stringify({ ...message, result: { ...message.result, tools } }));
+  });
 
   function drop(current, reason) {
     if (live !== current) return;
     live = null;
     session = null;
-    current.stop();
+    const stopped = current.stop();
     for (const [id, { request, sent }] of pending) {
       if (!sent) continue;
       pending.delete(id);
       write(JSON.stringify(failureReply(request, reason)));
     }
+    return stopped;
+  }
+
+  async function release() {
+    await Promise.allSettled([session]); // 기동 실패는 기다리던 호출들이 이미 오류로 받는다
+    return live ? drop(live, "desktop_release 로 Blender 를 내렸다") : null;
+  }
+
+  function runLocal(tool, message) {
+    const reply = (text, isError) =>
+      write(JSON.stringify({ jsonrpc: "2.0", id: message.id, result: { content: [{ type: "text", text }], ...(isError && { isError }) } }));
+    tool.run(message.params.arguments ?? {}, { release }).then(
+      (text) => reply(text),
+      (error) => reply(error.message, true),
+    );
   }
 
   function attach(current) {
@@ -114,6 +138,10 @@ export function serveLazy({ spawnCatalog, startSession, input = process.stdin, o
   function fromClient(line) {
     const message = parse(line);
     if (message.method === "initialize") initializeParams = message.params;
+    if (message.method === "tools/list") listIds.add(message.id);
+    if (message.method === "tools/call" && message.id !== undefined && local.has(message.params?.name)) {
+      return runLocal(local.get(message.params.name), message);
+    }
     if (NEEDS_BLENDER.has(message.method) && message.id !== undefined) {
       const entry = { request: message, sent: false };
       pending.set(message.id, entry);

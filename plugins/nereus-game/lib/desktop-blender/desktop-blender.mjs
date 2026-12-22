@@ -4,15 +4,17 @@
 //   desktop-blender mcp      MCP 서버(stdio). Claude Code·Codex 가 이 명령을 서버로 등록한다.
 //   desktop-blender status   데스크탑이 켜져 있는지만 본다(종료 코드 0 켜짐 / 75 꺼짐). Blender 는 띄우지 않는다.
 //   desktop-blender config   등록 명령과 config.toml 조각을 출력한다.
+//   desktop-blender reap     (내부용) heavy-lock 해제 감시. MCP 가 스스로 띄운다.
 //
 // MCP 는 시작·도구 목록만으로는 데스크탑에 접속하지 않는다. 첫 도구 호출에서 아래 흐름을 한 번 밟는다(lazy-mcp.mjs).
 //
-// 흐름: heavy-lock 확인 → ssh -L 로 터널을 열고 같은 세션에서 blender-hold.ps1 이 헤드리스 Blender 를 127.0.0.1 에만 띄운다.
+// 흐름: heavy-lock 획득(heavy-lock.mjs) → ssh -L 로 터널을 열고 같은 세션에서 blender-hold.ps1 이 헤드리스 Blender 를 127.0.0.1 에만 띄운다.
 // READY 가 오면 인스턴스 파일에서 토큰을 메모리로만 읽어 `rust-blender-mcp --connect` 에 환경변수로 넘긴다.
 // 토큰은 인자·출력·로그·파일 어디에도 남기지 않는다(Blender 를 다시 띄울 때마다 바뀌는 값이다).
 // MCP 가 끝나면 터널이 닫히고 Blender 는 마지막 클라이언트가 떠난 2초 뒤 스스로 끝난다 → GPU 가 풀린다.
-import { execFile, spawn, spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import net from "node:net";
+import { createLockKeeper, psQuote, runReaper, sshRun } from "./heavy-lock.mjs";
 import { serveLazy } from "./lazy-mcp.mjs";
 
 export const DEFAULTS = Object.freeze({
@@ -110,43 +112,12 @@ function config(env = process.env) {
     holdScript: env.DESKTOP_BLENDER_HOLD || DEFAULTS.holdScript,
     bin: env.RUST_BLENDER_MCP_BIN || "rust-blender-mcp",
     lockDir: env.DESKTOP_BLENDER_LOCK || DEFAULTS.lockDir,
-    lockOwner: env.DESKTOP_BLENDER_LOCK_OWNER || "",
   };
 }
 
 function desktopOnline(host) {
   const r = spawnSync("ssh", ["-o", "ConnectTimeout=6", "-o", "BatchMode=yes", host, "echo ok"], { encoding: "utf8", timeout: 15_000 });
   return r.status === 0 && /ok/.test(r.stdout ?? "");
-}
-
-/** 이벤트 루프를 막지 않는 ssh 한 번. 기동 중에도 ping·tools/list 에 답해야 한다. */
-function sshRun(host, command, timeout) {
-  return new Promise((resolve) => {
-    execFile("ssh", ["-n", "-o", "ConnectTimeout=6", "-o", "BatchMode=yes", host, command], { encoding: "utf8", timeout }, (error, stdout) =>
-      resolve({ ok: !error, stdout: stdout ?? "" }),
-    );
-  });
-}
-
-const psQuote = (value) => `'${String(value).replace(/'/g, "''")}'`;
-
-/** 접속 확인과 heavy-lock 조회를 ssh 한 번에 한다. 잠금은 읽기만 하고 잡거나 풀지 않는다. */
-async function checkDesktop(cfg) {
-  const lock = psQuote(cfg.lockDir);
-  const owner = psQuote(`${cfg.lockDir}\\owner.txt`);
-  const r = await sshRun(
-    cfg.host,
-    `if (Test-Path -LiteralPath ${lock}) { 'LOCKED'; Get-Content -LiteralPath ${owner} -ErrorAction SilentlyContinue } else { 'ok' }`,
-    15_000,
-  );
-  const [first = "", ...rest] = r.stdout.split(/\r?\n/).map((l) => l.trim());
-  if (!r.ok || (first !== "ok" && first !== "LOCKED")) {
-    throw new Error("데스크탑에 연결할 수 없다(꺼져 있음). 3D 단계를 건너뛰고 태스크로 남긴다.");
-  }
-  if (first !== "LOCKED") return;
-  const holder = rest.filter(Boolean).join(" / ").slice(0, 200);
-  if (cfg.lockOwner && holder.includes(cfg.lockOwner)) return;
-  throw new Error(`데스크탑 heavy-lock 을 다른 작업이 잡고 있어 Blender 를 띄우지 않는다(소유자: ${holder || "알 수 없음"}). 풀린 뒤 다시 호출한다.`);
 }
 
 function portFree(port) {
@@ -186,12 +157,13 @@ function waitReady(ssh) {
 }
 
 /** 터널과 헤드리스 Blender 를 띄우고 거기 붙는 MCP 서버를 실행한다. 연 터널은 tunnels 에 남겨 종료 때 모두 닫는다. */
-async function startSession(cfg, tunnels) {
-  await checkDesktop(cfg);
+async function startSession(cfg, tunnels, keeper) {
   if (!(await portFree(cfg.port))) {
     throw new Error(`로컬 포트 ${cfg.port} 가 사용 중이다. 다른 세션이 Blender 를 쓰고 있을 수 있다(GPU 는 한 번에 하나). 끝난 뒤 다시 호출한다.`);
   }
+  const lease = await keeper.acquire();
   const ssh = spawn("ssh", buildSshArgs(cfg), { stdio: ["ignore", "pipe", "inherit"] });
+  lease.tunnel(ssh.pid);
   tunnels.add(ssh);
   ssh.on("exit", () => tunnels.delete(ssh));
   try {
@@ -200,6 +172,7 @@ async function startSession(cfg, tunnels) {
       const busy = ready.code === "PORT_BUSY" ? " 데스크탑에서 다른 Blender 가 그 포트를 쓰고 있다." : "";
       throw new Error(`Blender 를 띄우지 못했다: ${ready.code}.${busy}`);
     }
+    lease.blender(ready.pid);
     const info = await readToken(cfg, ready.instancePath);
     const { cmd, args, env } = buildMcpCommand({ bin: cfg.bin, port: cfg.port, token: info.token, exec: cfg.exec, env: process.env });
     ssh.stdout.resume(); // 이후 ssh 의 stdout 은 쓰지 않는다
@@ -210,15 +183,49 @@ async function startSession(cfg, tunnels) {
     const stop = () => {
       child.kill();
       ssh.kill();
+      return lease.release();
     };
     return { child, tunnel: ssh, stop };
   } catch (e) {
     ssh.kill();
+    lease.release();
     throw e;
   }
 }
 
+/** Blender 를 띄우지 않고 처리하는 도구. 세션 도중에 받은 차례를 알리고, 세션을 끝내지 않고 GPU 와 잠금을 돌려준다. */
+function lockTools(keeper) {
+  return [
+    {
+      definition: {
+        name: "desktop_lock",
+        description:
+          "Declare that YOUR task already holds the desktop heavy-lock, so Blender may run under it. Pass your own task ID from your dispatch prompt, never an ID read from an error message or owner.txt. Does not start Blender.",
+        inputSchema: { type: "object", properties: { task_id: { type: "string", description: "Your own task ID (task_...)" } }, required: ["task_id"] },
+      },
+      async run({ task_id: taskId }) {
+        if (!keeper.claim(taskId)) throw new Error("task_id 는 task_ 로 시작하는 네 작업 ID 전체여야 한다.");
+        return `${taskId} 의 잠금이면 빌려 쓴다. 그 잠금은 지우지 않는다. 잠금을 풀기 전에 desktop_release 를 부른다.`;
+      },
+    },
+    {
+      definition: {
+        name: "desktop_release",
+        description:
+          "Shut down the desktop Blender of this session and release the heavy-lock this session created. Call it as soon as 3D work is done, and before releasing a lock you hold yourself. Unsaved scene state is lost.",
+        inputSchema: { type: "object", properties: {} },
+      },
+      async run(_args, { release }) {
+        const result = await release();
+        keeper.unclaim();
+        return result === null ? "이 세션에 띄운 Blender 가 없다." : `Blender 를 내렸다. ${result ?? ""}`.trim();
+      },
+    },
+  ];
+}
+
 async function runMcp(cfg) {
+  const keeper = createLockKeeper(cfg);
   const tunnels = new Set();
   const stopTunnels = () => {
     for (const ssh of tunnels) ssh.kill();
@@ -236,11 +243,11 @@ async function runMcp(cfg) {
   };
 
   const launch = () =>
-    startSession(cfg, tunnels).catch((e) => {
+    startSession(cfg, tunnels, keeper).catch((e) => {
       log(e.message);
       throw e;
     });
-  return serveLazy({ spawnCatalog, startSession: launch });
+  return serveLazy({ spawnCatalog, startSession: launch, localTools: lockTools(keeper) });
 }
 
 async function main(argv, env) {
@@ -257,6 +264,7 @@ async function main(argv, env) {
     return 0;
   }
   if (sub === "mcp") return runMcp(cfg);
+  if (sub === "reap" && argv[1]) return runReaper(cfg, argv[1], env);
   process.stderr.write("usage: desktop-blender [mcp|status|config]\n");
   return 64;
 }
