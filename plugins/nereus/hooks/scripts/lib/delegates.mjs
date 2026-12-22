@@ -10,8 +10,8 @@
 // 놓는 종류다. 그래서 `companions`(플러그인 설치·업데이트 명령)와 다른 경로로 다룬다 —
 // 설치 명령을 만들어낼 수 없으므로 있는 척하지 않고 위치만 알린다.
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
+import { claudeDir } from "./paths.mjs";
 
 /**
  * 정규식은 **좁게** 잡는다. 코어 라우트(nereus:image·nereus:design·nereus:research)가
@@ -25,11 +25,11 @@ export const DELEGATES = Object.freeze([
   { skill: "hyperframes", dir: "hyperframes", why: "영상·애니메이션 전반의 진입점", re: /(영상(으로)?\s?(만들|제작|뽑)|비디오\s?(만들|제작)|애니메이션\s?(만들|제작)|영상\s?편집)/i },
 ]);
 
-const skillDir = (home, dir) => path.join(home, ".claude", "skills", dir);
+const skillDir = (home, dir) => path.join(claudeDir({ home }), "skills", dir);
 const defaultExists = (p) => { try { return fs.existsSync(p); } catch { return false; } };
 
 /** 각 위임 대상의 설치 여부와 놓일 위치. 없는 것도 행으로 남긴다 — 숨기면 설치할 수 있다는 사실이 사라진다. */
-export function delegateStatus({ home = os.homedir(), exists = defaultExists } = {}) {
+export function delegateStatus({ home, exists = defaultExists } = {}) {
   return DELEGATES.map((d) => {
     const where = skillDir(home, d.dir);
     return { skill: d.skill, why: d.why, present: exists(where), where };

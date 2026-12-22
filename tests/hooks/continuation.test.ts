@@ -50,7 +50,7 @@ describe("Stop 재진입", () => {
 
 describe("learn-watch", () => {
   it("교정으로 보이는 프롬프트에 한 줄 안내를 넣는다", () => {
-    const out = learnWatch({ prompt: "아니 그게 아니라 vitest 써", cwd: "/r" })!;
+    const out = learnWatch({ prompt: "아니 그게 아니라 vitest 써", cwd: "/r" }, { append: () => null, hasMark: () => false, setMark: () => {} })!;
     expect(out.hookSpecificOutput.hookEventName).toBe("UserPromptSubmit");
     expect(out.hookSpecificOutput.additionalContext).toContain("nereus:learn");
   });

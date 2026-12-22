@@ -2,11 +2,10 @@
 // 세션 요약·회상은 claude-mem 의 몫이고 여기서는 만들지 않는다.
 import fs from "node:fs";
 import path from "node:path";
-import os from "node:os";
 import { readStdinJson, note as defaultNote } from "./lib/io.mjs";
 import { readObservations, clearObservations } from "./lib/observe.mjs";
 import { detectSignals, mergeCandidates } from "./lib/signals.mjs";
-import { projectStateDir } from "./lib/paths.mjs";
+import { projectStateDir, claudeDir } from "./lib/paths.mjs";
 
 const candidatesPath = (cwd) => path.join(projectStateDir(cwd), "learn", "candidates.json");
 
@@ -36,7 +35,7 @@ export function aggregate(cwd, deps = {}) {
 
 function defaultHasClaudeMem() {
   try {
-    const d = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".claude", "plugins", "installed_plugins.json"), "utf8"));
+    const d = JSON.parse(fs.readFileSync(path.join(claudeDir(), "plugins", "installed_plugins.json"), "utf8"));
     return Object.keys(d.plugins ?? {}).some((k) => k.startsWith("claude-mem@"));
   } catch { return false; }
 }

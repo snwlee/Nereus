@@ -1,4 +1,4 @@
-// PreToolUse(Bash|Edit|Write|MultiEdit): 규칙(regex)에 걸리는 명령·편집을 차단하고 규칙 문구를 되돌린다. fail-open.
+// PreToolUse(Bash|PowerShell|Edit|Write|MultiEdit): 규칙(regex)에 걸리는 명령·편집을 차단하고 규칙 문구를 되돌린다. fail-open.
 // 규칙: 플러그인 기본(rules.default.json) + 사용자(~/.config/nereus/rules.json) + 프로젝트(.nereus/rules.json). 같은 id는 뒤가 덮어씀. enabled:false 로 끈다.
 // git commit 이면 스테이징 내용도 검사한다(시크릿, .env, console.log).
 import fs from "node:fs";
@@ -12,12 +12,13 @@ import { globToRegExp } from "./tdd-guard.mjs";
 import { loadConfig } from "./lib/config.mjs";
 import { tddVerdict, findTestFor, OVERRIDE_FILE } from "./lib/tdd-gate.mjs";
 import { documentConflict } from "./lib/session-documents.mjs";
-import { normalizeToolEvent } from "./lib/harness.mjs";
+import { normalizeToolEvent, SHELL_TOOLS } from "./lib/harness.mjs";
 import { detectTestRunner, stackFileRules } from "./lib/stack.mjs";
 import { evidenceStatus } from "./lib/evidence.mjs";
 import { loadExtensions } from "./lib/extensions.mjs";
 import { videoGateVerdict, effectiveCwd, VIDEO_GATE_DEFAULTS } from "./lib/video-gate.mjs";
 import { budgetVerdict } from "./lib/budget.mjs";
+import { deletesRoot } from "./lib/ps-delete.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_RULES = JSON.parse(fs.readFileSync(path.join(HERE, "..", "rules.default.json"), "utf8"));
@@ -29,6 +30,15 @@ function loadRules(cwd) {
   const merged = new Map();
   for (const r of [...DEFAULT_RULES, ...readRules(path.join(userConfigDir(), "rules.json")), ...readRules(path.join(projectStateDir(cwd), "rules.json"))]) merged.set(r.id, r);
   return [...merged.values()];
+}
+
+// 정규식으로 표현하기 어려운 규칙은 pattern 대신 check 이름으로 판정 함수를 고른다.
+const CHECKS = { "ps-root-delete": deletesRoot };
+
+function ruleMatches(r, target) {
+  if (r.check) return CHECKS[r.check]?.(target) ?? false;
+  if (typeof r.pattern !== "string") return false;
+  try { return new RegExp(r.pattern).test(target); } catch { return false; } // 잘못된 규칙은 무시(fail-open)
 }
 
 const isEnabled = (r) => r.enabled !== false;
@@ -174,15 +184,16 @@ export function handle(input, deps = {}) {
     const conflict = documentConflict(cwd, input.session_id, ev.files, owner);
     if (conflict) return { decision: "block", reason: `[nereus:session-work] ${conflict}` };
   }
+  // PowerShell 에는 Bash 규칙도 적용한다. 기존 사용자 규칙이 tools:["Bash"] 로 쓰여 있다.
+  const isShell = SHELL_TOOLS.has(tool);
+  const scopes = isShell ? [tool, "Bash"] : [tool];
   const rules = (deps.rules ?? (() => loadRules(cwd)))();
   for (const r of rules) {
     if (!isEnabled(r)) continue;
-    if (r.tools && !r.tools.includes(tool)) continue;
-    let re;
-    try { re = new RegExp(r.pattern); } catch { continue; } // 잘못된 규칙은 무시(fail-open)
-    if (re.test(target)) return { decision: "block", reason: `[nereus:${r.id}] ${r.message}` };
+    if (r.tools && !r.tools.some((t) => scopes.includes(t))) continue;
+    if (ruleMatches(r, target)) return { decision: "block", reason: `[nereus:${r.id}] ${r.message}` };
   }
-  if (tool === "Bash") {
+  if (isShell) {
     const g = videoGateCheck({ ...input, tool_name: "Bash", tool_input: { command: target } }, cwd, deps);
     if (g) return g;
   }
@@ -190,7 +201,7 @@ export function handle(input, deps = {}) {
     const t = tddCheck(input, cwd, deps);
     if (t) return t;
   }
-  if (tool === "Bash" && /\bgit\s+commit\b/.test(target)) {
+  if (isShell && /\bgit\s+commit\b/.test(target)) {
     // rules.json 에 {"id":"commit-quality","enabled":false} 를 넣으면 통째로 끌 수 있다
     if (rules.some((r) => r.id === "commit-quality" && !isEnabled(r))) return null;
     const cfg = { ...COMMIT_DEFAULTS, ...((deps.config ?? (() => loadConfig({ cwd })))().commitQuality ?? {}) };

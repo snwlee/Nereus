@@ -159,13 +159,13 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/setup/scripts/autocompact.mjs"            # �
 node "${CLAUDE_PLUGIN_ROOT}/skills/setup/scripts/autocompact.mjs" --set 50   # 권장값
 ```
 
-현재 값이 50이 아니면 50으로 설정한다(사용자가 다른 값을 원하면 그 값). `~/.claude/settings.json`의 `env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`에 쓰고 변경 전 파일을 백업한다. Claude Code 내부 상한이 약 83%라 그 위 값은 자동으로 조정된다. 새 세션부터 적용된다.
+현재 값이 50이 아니면 50으로 설정한다(사용자가 다른 값을 원하면 그 값). `~/.claude/settings.json`(`CLAUDE_CONFIG_DIR`이 있으면 그 폴더의 `settings.json`)의 `env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`에 쓰고 변경 전 파일을 백업한다. Claude Code 내부 상한이 약 83%라 그 위 값은 자동으로 조정된다. 새 세션부터 적용된다.
 
 ## 7. MCP 서버 개별로 끄기
 
 nereus 는 MCP 서버 하나를 제공한다 — `context7`. 브라우저는 MCP 가 아니라 `agent-browser` CLI 다(쓸 때만 데몬이 뜨고 1시간 유휴면 닫힌다). 예전 browser 서버(chrome-devtools-mcp)는 세션마다 npx 3단 프로세스로 상주해 세션당 RAM 1~2GB 를 썼다(2026-09-21 실측) — 2026-11-12 에 뺐다.
 
-**끄는 방법은 사용자 설정이다.** `~/.claude/settings.json` 에 넣는다 — 플러그인 업데이트가 `.mcp.json` 을 덮어써도 살아남는다.
+**끄는 방법은 사용자 설정이다.** `~/.claude/settings.json`(`CLAUDE_CONFIG_DIR` 이 있으면 그 폴더의 `settings.json`) 에 넣는다 — 플러그인 업데이트가 `.mcp.json` 을 덮어써도 살아남는다.
 ```json
 { "deniedMcpServers": ["plugin:nereus:context7"] }
 ```

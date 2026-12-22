@@ -38,7 +38,7 @@ function globToRe(glob) {
       out += c;
     }
   }
-  return new RegExp(`^${out}$`);
+  return new RegExp(`^${out}$`, "i"); // Windows·macOS 는 대소문자를 가리지 않는다
 }
 
 export function isNdaPath(file, extraZones = []) {
@@ -47,10 +47,20 @@ export function isNdaPath(file, extraZones = []) {
   return [...NDA_ZONES, ...extraZones].some((z) => globToRe(z).test(p));
 }
 
+/** 셸 구분자·따옴표에서 끊는다. 공백만 보면 "경로" 나 -InFile:경로 를 놓친다. */
+export const TOKEN_SPLIT = /[\s;|&(){}=,"'`]+/;
+
+/** 절대 경로와 ./ 표기도 잡도록 경로의 모든 뒷부분을 후보로 낸다. */
+function suffixes(tok) {
+  const parts = norm(tok).split("/");
+  return parts.map((_, i) => parts.slice(i).join("/"));
+}
+
 /** 명령 문자열에서 NDA 경로로 보이는 토큰만 뽑는다. 원본 표기를 그대로 돌려준다. */
 export function ndaPathsIn(text, extraZones = []) {
   return String(text ?? "")
-    .split(/\s+/)
+    .split(TOKEN_SPLIT)
+    .map((tok) => tok.replace(/^(?:-[a-z]+:)?@?/i, ""))
     .filter(Boolean)
-    .filter((tok) => isNdaPath(tok, extraZones));
+    .filter((tok) => suffixes(tok).some((p) => isNdaPath(p, extraZones)));
 }

@@ -4,13 +4,13 @@
 //       node autocompact.mjs --set 50   설정(변경 전 백업)
 import fs from "node:fs";
 import path from "node:path";
-import os from "node:os";
+import { claudeDir } from "../../../hooks/scripts/lib/paths.mjs";
 
 export const KEY = "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE";
 export const MAX_PCT = 83; // Claude Code 가 내부적으로 이 위를 잘라낸다
 
-export function settingsPath(home = os.homedir()) {
-  return path.join(home, ".claude", "settings.json");
+export function settingsPath(home) {
+  return path.join(claudeDir({ home }), "settings.json");
 }
 
 /** 설정 객체에 임계값을 반영한 새 객체를 돌려준다. 입력은 변경하지 않는다. */

@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { run } from "../../../hooks/scripts/lib/exec.mjs";
+import { claudeDir } from "../../../hooks/scripts/lib/paths.mjs";
 import { loadConfig } from "../../../hooks/scripts/lib/config.mjs";
 
 const ENTRY = path.join("scripts", "search.py");
@@ -23,7 +24,7 @@ export function ENGINE_CANDIDATES({ env = process.env, home = os.homedir(), cwd 
   return [
     env.NEREUS_UIUX_HOME || null,
     skill(path.join(home, ".local", "share", "nereus", "ui-ux-pro-max")),
-    path.join(home, ".claude", "skills", "ui-ux-pro-max"),
+    path.join(claudeDir({ env, home: env.CLAUDE_CONFIG_DIR ? undefined : home }), "skills", "ui-ux-pro-max"),
     skill(cwd),
   ].filter(Boolean);
 }

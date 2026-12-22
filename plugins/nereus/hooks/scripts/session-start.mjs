@@ -7,7 +7,7 @@ import os from "node:os";
 import { readStdinJson, contextPayload, emit } from "./lib/io.mjs";
 import {
   handoffPath, handoffDir, sessionHandoffPath, latestHandoff,
-  planHandoffPrune, userConfigDir,
+  planHandoffPrune, userConfigDir, claudeDir,
 } from "./lib/paths.mjs";
 import { which } from "./lib/exec.mjs";
 import { readAll, selectForInjection } from "./lib/learnings.mjs";
@@ -54,10 +54,9 @@ export function toolStatusCached({ now = Date.now(), cacheFile = path.join(userC
 const snapshotFile = () => path.join(userConfigDir(), "plugin-snapshot.json");
 
 function defaultPluginRecords() {
-  const home = os.homedir();
   return readInventory({
-    pluginsFile: path.join(home, ".claude", "plugins", "installed_plugins.json"),
-    settingsFile: path.join(home, ".claude", "settings.json"),
+    pluginsFile: path.join(claudeDir(), "plugins", "installed_plugins.json"),
+    settingsFile: path.join(claudeDir(), "settings.json"),
   });
 }
 

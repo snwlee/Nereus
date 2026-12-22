@@ -107,6 +107,7 @@ Node 22 이상과 Git이 필요하다. `setup`이 외부 도구를 감지하고,
 | PreToolUse | `pre-tool-guard`: 규칙(regex)에 걸리는 명령·편집 차단(`--no-verify`, force push, 시크릿 파일). `git commit` 시 스테이징의 시크릿·`.env` 는 차단, 디버그 로그는 경고만 |
 | SessionStart | 신뢰도 높은 학습 규칙과 스킬 맵 주입, 미설치 도구 알림. `/nereus:loop` 반복 안에서는 최신 handoff 도 주입 |
 | PostToolUse | `tdd-guard`: 테스트보다 소스를 먼저 고치면 경고. `observe`: 판정 없이 관찰만 적재 |
+| PostToolUseFailure | `observe`: 실패한 셸 명령을 적재(실패→통과 학습 신호) |
 | PreCompact | 압축 요약에 다섯 섹션(원문 요청·목표·완료·남은 작업·MUST NOT)을 남기라고 지시 |
 | Stop | `/nereus:continue` 가 켜져 있으면 다음 태스크로 이어감. 아니면 미커밋 변경·evidence 상태 알림 |
 

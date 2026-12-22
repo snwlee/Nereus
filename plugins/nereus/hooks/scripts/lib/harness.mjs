@@ -11,7 +11,9 @@
 // finish 게이트가 최종 방어선이다. 가드레일이지 보안 경계가 아니다.
 
 const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit", "apply_patch"]);
-const EXEC_TOOLS = new Set(["Bash", "shell", "exec", "exec_command"]);
+const EXEC_TOOLS = new Set(["Bash", "PowerShell", "shell", "exec", "exec_command"]);
+/** Claude Code 의 셸 도구. Windows 에서는 PowerShell 이 기본이라 Bash 만 보면 가드가 통째로 빠진다. */
+export const SHELL_TOOLS = new Set(["Bash", "PowerShell"]);
 const PATCH_FILE_RE = /^\*\*\*\s+(?:Update File|Add File|Delete File|Rename File|Move to):\s*(.+?)\s*$/;
 
 /** 페이로드가 어느 하네스에서 왔는지 판별. 모호하면 claude(기존 동작 유지). */

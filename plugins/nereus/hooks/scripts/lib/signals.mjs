@@ -1,5 +1,7 @@
 // 판정층. 관찰 로그에서 결정론적 신호 세 가지만 뽑아 "후보"를 만든다. LLM 호출 없음.
 // 후보는 규칙이 아니다. 사용자가 /nereus:learn 으로 승인해야 규칙이 된다(one-skill-to-rule-them-all 의 승인 규율, CC BY 4.0).
+import { SHELL_TOOLS } from "./harness.mjs";
+
 const REPEAT_THRESHOLD = 3;
 const EVIDENCE_MAX = 5;
 const NEAR_MS = 10 * 60 * 1000;
@@ -21,7 +23,7 @@ export function detectSignals(observations) {
   // (a) 같은 명령이 실패했다가 성공 — 그 사이에 고친 파일이 원인일 가능성이 높다
   const byCmd = new Map();
   for (const o of obs) {
-    if (o.k !== "tool" || o.tool !== "Bash" || !o.sig || isInlineScript(o.sig)) continue;
+    if (o.k !== "tool" || !SHELL_TOOLS.has(o.tool) || !o.sig || isInlineScript(o.sig)) continue;
     if (!byCmd.has(o.sig)) byCmd.set(o.sig, []);
     byCmd.get(o.sig).push(o);
   }
@@ -37,7 +39,7 @@ export function detectSignals(observations) {
   // (b) 한 세션에서 반복된 명령 — 스크립트나 별칭으로 만들 후보
   const counts = new Map();
   for (const o of obs) {
-    if (o.k !== "tool" || o.tool !== "Bash" || !o.sig || isInlineScript(o.sig)) continue;
+    if (o.k !== "tool" || !SHELL_TOOLS.has(o.tool) || !o.sig || isInlineScript(o.sig)) continue;
     counts.set(o.sig, (counts.get(o.sig) ?? 0) + 1);
   }
   for (const [sig, n] of counts) {

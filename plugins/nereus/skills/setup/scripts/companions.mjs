@@ -7,7 +7,7 @@
 // 서로 어긋나도 아무도 모른다 — 잘못된 명령은 실행되기 전까지 조용하다.
 import fs from "node:fs";
 import path from "node:path";
-import os from "node:os";
+import { claudeDir } from "../../../hooks/scripts/lib/paths.mjs";
 import { loadExtensions } from "../../../hooks/scripts/lib/extensions.mjs";
 import { readInventory } from "../../../hooks/scripts/lib/plugin-inventory.mjs";
 
@@ -68,9 +68,8 @@ export function renderCompanions(rows) {
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
-  const home = os.homedir();
-  const pluginsFile = path.join(home, ".claude", "plugins", "installed_plugins.json");
-  const settingsFile = path.join(home, ".claude", "settings.json");
+  const pluginsFile = path.join(claudeDir(), "plugins", "installed_plugins.json");
+  const settingsFile = path.join(claudeDir(), "settings.json");
   const readJson = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return undefined; } };
   const { companions, stacks } = loadExtensions({ pluginsFile, settingsFile });
   const rows = readInventory({ pluginsFile, settingsFile, readJson });

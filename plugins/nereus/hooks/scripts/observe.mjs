@@ -1,4 +1,4 @@
-// PostToolUse: 관찰만 적재한다. 판정도, 컨텍스트 주입도 하지 않는다(출력 없음 = 토큰 0).
+// PostToolUse·PostToolUseFailure: 관찰만 적재한다. 판정도, 컨텍스트 주입도 하지 않는다(출력 없음 = 토큰 0).
 import { readStdinJson } from "./lib/io.mjs";
 import { toolObservation, appendObservation } from "./lib/observe.mjs";
 
