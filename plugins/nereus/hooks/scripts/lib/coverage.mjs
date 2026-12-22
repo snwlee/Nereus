@@ -3,15 +3,15 @@
 // "설치돼 있는데 한 번도 안 걸린 스킬 = description(트리거)이 문제" 라는 진단이 핵심이다.
 import fs from "node:fs";
 import path from "node:path";
-import os from "node:os";
+import { claudeDir } from "./paths.mjs";
 
-/** Claude Code 는 cwd 의 구분자를 - 로 바꾼 이름으로 트랜스크립트 디렉터리를 만든다. */
+/** Claude Code 는 cwd 의 영숫자가 아닌 글자(구분자·점·밑줄)를 모두 - 로 바꾼 이름으로 트랜스크립트 디렉터리를 만든다. */
 export function slugifyCwd(cwd) {
-  return String(cwd).replace(/[\\/:]/g, "-");
+  return String(cwd).replace(/[^A-Za-z0-9]/g, "-");
 }
 
-export function transcriptDir(cwd, home = os.homedir()) {
-  return path.join(home, ".claude", "projects", slugifyCwd(cwd));
+export function transcriptDir(cwd, home) {
+  return path.join(claudeDir({ home }), "projects", slugifyCwd(cwd));
 }
 
 // 슬래시 커맨드(/nereus:setup)는 Skill 도구 호출로 기록되지 않고 command-name 태그로 남는다. 둘 다 세야 실제 사용량이 나온다.
@@ -33,7 +33,7 @@ export function skillsUsed(jsonlText) {
   return out;
 }
 
-export function readSessions(cwd, { home = os.homedir(), limit = 20, readDir = fs.readdirSync, readFile = (p) => fs.readFileSync(p, "utf8"), stat = fs.statSync } = {}) {
+export function readSessions(cwd, { home, limit = 20, readDir = fs.readdirSync, readFile = (p) => fs.readFileSync(p, "utf8"), stat = fs.statSync } = {}) {
   const dir = transcriptDir(cwd, home);
   let files;
   try { files = readDir(dir).filter((f) => f.endsWith(".jsonl")); } catch { return []; }

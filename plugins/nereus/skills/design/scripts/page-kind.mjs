@@ -8,6 +8,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import { readInventory } from "../../../hooks/scripts/lib/plugin-inventory.mjs";
+import { claudeDir } from "../../../hooks/scripts/lib/paths.mjs";
 import { which as whichFn } from "../../../hooks/scripts/lib/exec.mjs";
 
 export const SIGNALS = Object.freeze({
@@ -180,14 +181,15 @@ function appendLog(file, record, err) {
 
 // 이 cwd 기준 taste-skill 설치·활성 상태와 실행 요건. 빌더 선택과 --setup 진단이 함께 쓴다.
 function inspect({ env, cwd, home, platform }) {
-  const pluginsFile = path.join(home, ".claude", "plugins", "installed_plugins.json");
+  const base = claudeDir({ env, home: env.CLAUDE_CONFIG_DIR ? undefined : home });
+  const pluginsFile = path.join(base, "plugins", "installed_plugins.json");
   const inventory = scopedInventory(
-    readInventory({ pluginsFile, settingsFile: path.join(home, ".claude", "settings.json") }),
+    readInventory({ pluginsFile, settingsFile: path.join(base, "settings.json") }),
     pluginsFile,
     cwd,
   );
   const enabledMaps = [
-    path.join(home, ".claude", "settings.json"),
+    path.join(base, "settings.json"),
     path.join(cwd, ".claude", "settings.json"),
     path.join(cwd, ".claude", "settings.local.json"),
   ].map(readEnabled);

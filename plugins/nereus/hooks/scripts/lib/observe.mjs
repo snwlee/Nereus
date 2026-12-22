@@ -4,10 +4,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { projectStateDir } from "./paths.mjs";
 import { isCorrection } from "./learnings.mjs";
+import { ownerText } from "./prompt-text.mjs";
+import { SHELL_TOOLS } from "./harness.mjs";
 
 const MAX_LINES = 2000;
 const SIG_MAX = 120;
 const EXCERPT_MAX = 200;
+// 교정은 짧다. 이보다 긴 글은 지시문이나 붙여 넣은 문서다.
+const CORRECTION_MAX = 600;
 
 const SECRET_RE = [
   /AKIA[0-9A-Z]{16}/g,
@@ -66,11 +70,14 @@ function relative(cwd, file) {
 export function toolObservation(input, { now = Date.now() } = {}) {
   const tool = input?.tool_name;
   const base = { k: "tool", t: now, s: input?.session_id ?? "" };
-  if (tool === "Bash") {
+  // Claude Code 는 실패한 도구를 PostToolUse 가 아니라 PostToolUseFailure 로 알린다. 종료 코드 필드는 없다.
+  const failed = input?.hook_event_name === "PostToolUseFailure";
+  if (failed && (input.is_interrupt || !SHELL_TOOLS.has(tool))) return null; // 사용자 중단·실패한 편집은 신호가 아니다
+  if (SHELL_TOOLS.has(tool)) {
     const cmd = input?.tool_input?.command;
     if (!cmd) return null;
     const exit = input?.tool_response?.exit_code ?? input?.tool_response?.exitCode;
-    return { ...base, tool: "Bash", ok: exit === undefined ? true : exit === 0, sig: commandSignature(cmd) };
+    return { ...base, tool, ok: !failed && (exit === undefined || exit === 0), sig: commandSignature(cmd) };
   }
   if (EDIT_TOOLS.has(tool)) {
     const fp = input?.tool_input?.file_path;
@@ -83,8 +90,8 @@ export function toolObservation(input, { now = Date.now() } = {}) {
 }
 
 export function promptObservation(input, { now = Date.now() } = {}) {
-  const prompt = input?.prompt ?? "";
-  if (!isCorrection(prompt)) return null;
+  const prompt = ownerText(input?.prompt);
+  if (prompt.length > CORRECTION_MAX || !isCorrection(prompt)) return null;
   return { k: "correction", t: now, s: input?.session_id ?? "", excerpt: redact(prompt).replace(/\s+/g, " ").trim().slice(0, EXCERPT_MAX) };
 }
 

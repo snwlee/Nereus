@@ -177,6 +177,7 @@ if (process.argv[1] && /doctor\.mjs$/.test(process.argv[1])) {
   const { curatedConflicts } = await import("../../../hooks/scripts/lib/plugin-curated.mjs");
   const { readLedger, appendLedger: appendLedgerFile, writeSettingsAtomic } = await import("./ledger-io.mjs");
   const { ledgerPathFor } = await import("./apply.mjs");
+  const { claudeDir } = await import("../../../hooks/scripts/lib/paths.mjs");
   const fs = await import("node:fs");
   const os = await import("node:os");
   const nodePath = await import("node:path");
@@ -190,8 +191,9 @@ if (process.argv[1] && /doctor\.mjs$/.test(process.argv[1])) {
   // 지금은 전역 스코프만 판정한다. 프로젝트 스코프 판정이 생기면 여기서 갈린다 —
   // 원장 경로가 스코프마다 다르므로(ledgerPathFor) 섞으면 다른 프로젝트에서도 조용해진다.
   const scope = "global";
-  const settingsFile = nodePath.join(home, ".claude", "settings.json");
-  const pluginsFile = nodePath.join(home, ".claude", "plugins", "installed_plugins.json");
+  const base = claudeDir({ home: process.env.CLAUDE_CONFIG_DIR ? undefined : home });
+  const settingsFile = nodePath.join(base, "settings.json");
+  const pluginsFile = nodePath.join(base, "plugins", "installed_plugins.json");
 
   const readJsonSafe = (p) => {
     try {

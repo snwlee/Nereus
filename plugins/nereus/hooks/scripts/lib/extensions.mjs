@@ -12,9 +12,9 @@
 //
 // 모든 읽기는 실패를 삼킨다. 확장이 코어를 죽이면 안 된다.
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { readInventory } from "./plugin-inventory.mjs";
+import { claudeDir } from "./paths.mjs";
 
 const EXTENSION_FILE = "nereus-extension.json";
 
@@ -99,11 +99,11 @@ export function loadExtensions({ readJson = defaultReadJson, records, pluginsFil
 }
 
 function inventoryOf({ readJson, pluginsFile, settingsFile, home }) {
-  const base = home ?? os.homedir();
+  const base = claudeDir({ home });
   try {
     return readInventory({
-      pluginsFile: pluginsFile ?? path.join(base, ".claude", "plugins", "installed_plugins.json"),
-      settingsFile: settingsFile ?? path.join(base, ".claude", "settings.json"),
+      pluginsFile: pluginsFile ?? path.join(base, "plugins", "installed_plugins.json"),
+      settingsFile: settingsFile ?? path.join(base, "settings.json"),
       readJson: (p) => {
         try {
           return readJson(p);

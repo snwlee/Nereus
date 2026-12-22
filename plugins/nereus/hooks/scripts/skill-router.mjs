@@ -7,6 +7,7 @@ import { projectStateDir } from "./lib/paths.mjs";
 import { routePrompt, routerNotice } from "./lib/router.mjs";
 import { loadExtensions } from "./lib/extensions.mjs";
 import { delegateRoutes } from "./lib/delegates.mjs";
+import { ownerText } from "./lib/prompt-text.mjs";
 
 const seenFile = (cwd, sid) => path.join(projectStateDir(cwd), `.routed-${String(sid).replace(/[^A-Za-z0-9_-]/g, "_")}`);
 
@@ -27,7 +28,8 @@ export function handle(input, deps = {}) {
     ...(deps.extensions ?? (() => loadExtensions()))().routes,
     ...(deps.delegates ?? (() => delegateRoutes()))(),
   ];
-  const hits = routePrompt(input.prompt, { seen, extraRoutes });
+  const prompt = ownerText(input.prompt);
+  const hits = routePrompt(prompt, { seen, extraRoutes });
   if (!hits.length) return null;
 
   writeSeen([...seen, ...hits.map((h) => h.skill)].join("\n") + "\n");

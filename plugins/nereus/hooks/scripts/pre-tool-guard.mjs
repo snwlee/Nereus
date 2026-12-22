@@ -1,4 +1,4 @@
-// PreToolUse(Bash|Edit|Write|MultiEdit): 규칙(regex)에 걸리는 명령·편집을 차단하고 규칙 문구를 되돌린다. fail-open.
+// PreToolUse(Bash|PowerShell|Edit|Write|MultiEdit): 규칙(regex)에 걸리는 명령·편집을 차단하고 규칙 문구를 되돌린다. fail-open.
 // 규칙: 플러그인 기본(rules.default.json) + 사용자(~/.config/nereus/rules.json) + 프로젝트(.nereus/rules.json). 같은 id는 뒤가 덮어씀. enabled:false 로 끈다.
 // git commit 이면 스테이징 내용도 검사한다(시크릿, .env, console.log).
 import fs from "node:fs";
@@ -12,7 +12,7 @@ import { globToRegExp } from "./tdd-guard.mjs";
 import { loadConfig } from "./lib/config.mjs";
 import { tddVerdict, findTestFor, OVERRIDE_FILE } from "./lib/tdd-gate.mjs";
 import { documentConflict } from "./lib/session-documents.mjs";
-import { normalizeToolEvent } from "./lib/harness.mjs";
+import { normalizeToolEvent, SHELL_TOOLS } from "./lib/harness.mjs";
 import { detectTestRunner, stackFileRules } from "./lib/stack.mjs";
 import { evidenceStatus } from "./lib/evidence.mjs";
 import { loadExtensions } from "./lib/extensions.mjs";
@@ -174,15 +174,18 @@ export function handle(input, deps = {}) {
     const conflict = documentConflict(cwd, input.session_id, ev.files, owner);
     if (conflict) return { decision: "block", reason: `[nereus:session-work] ${conflict}` };
   }
+  // PowerShell 에는 Bash 규칙도 적용한다. 기존 사용자 규칙이 tools:["Bash"] 로 쓰여 있다.
+  const isShell = SHELL_TOOLS.has(tool);
+  const scopes = isShell ? [tool, "Bash"] : [tool];
   const rules = (deps.rules ?? (() => loadRules(cwd)))();
   for (const r of rules) {
     if (!isEnabled(r)) continue;
-    if (r.tools && !r.tools.includes(tool)) continue;
+    if (r.tools && !r.tools.some((t) => scopes.includes(t))) continue;
     let re;
-    try { re = new RegExp(r.pattern); } catch { continue; } // 잘못된 규칙은 무시(fail-open)
+    try { re = new RegExp(r.pattern, r.flags ?? ""); } catch { continue; } // 잘못된 규칙은 무시(fail-open)
     if (re.test(target)) return { decision: "block", reason: `[nereus:${r.id}] ${r.message}` };
   }
-  if (tool === "Bash") {
+  if (isShell) {
     const g = videoGateCheck({ ...input, tool_name: "Bash", tool_input: { command: target } }, cwd, deps);
     if (g) return g;
   }
@@ -190,7 +193,7 @@ export function handle(input, deps = {}) {
     const t = tddCheck(input, cwd, deps);
     if (t) return t;
   }
-  if (tool === "Bash" && /\bgit\s+commit\b/.test(target)) {
+  if (isShell && /\bgit\s+commit\b/.test(target)) {
     // rules.json 에 {"id":"commit-quality","enabled":false} 를 넣으면 통째로 끌 수 있다
     if (rules.some((r) => r.id === "commit-quality" && !isEnabled(r))) return null;
     const cfg = { ...COMMIT_DEFAULTS, ...((deps.config ?? (() => loadConfig({ cwd })))().commitQuality ?? {}) };

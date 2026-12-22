@@ -115,6 +115,7 @@ Each agent is a persona, an allow-list of tools, and an output contract. Agents 
 | PreToolUse | `pre-tool-guard`: blocks commands/edits matching rules (`--no-verify`, force push, secret files). On `git commit`, blocks staged secrets and `.env`; debug logs are warnings only |
 | SessionStart | Injects high-confidence learnings and the skill map, reports missing tools. Inside `/nereus:loop` iterations it also injects the latest handoff |
 | PostToolUse | `tdd-guard`: warns when source is edited before its test. `observe`: appends raw observations, no judgment |
+| PostToolUseFailure | `observe`: records failed shell commands (the fail-then-fix learning signal) |
 | PreCompact | Tells the compaction summary to keep five sections (request, goal, done, remaining, MUST NOT) |
 | Stop | Continues the next task when `/nereus:continue` is armed; otherwise flags uncommitted changes or missing/stale test evidence |
 

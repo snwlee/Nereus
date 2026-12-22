@@ -16,6 +16,15 @@ export function userConfigDir(opts = {}) {
   return path.join(home, ".config", APP);
 }
 
+/**
+ * Claude Code 설정 디렉터리. CLAUDE_CONFIG_DIR(Orca 프로필 등)이 있으면 그곳, 없으면 ~/.claude.
+ * home 을 직접 준 호출은 그 홈을 쓴다 — 테스트가 실행 환경의 프로필에 끌려가지 않게 한다.
+ */
+export function claudeDir({ env = process.env, home } = {}) {
+  if (home) return path.join(home, ".claude");
+  return env.CLAUDE_CONFIG_DIR?.trim() || path.join(os.homedir(), ".claude");
+}
+
 export function projectStateDir(cwd) {
   return path.join(cwd, ".nereus");
 }

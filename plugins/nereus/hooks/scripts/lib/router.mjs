@@ -3,20 +3,22 @@
 // 떠올리는 빈도가 떨어졌다. 상시 토큰을 다시 늘리는 대신 프롬프트마다 필요한 한 줄만 주입한다.
 // LLM 호출 없음. 순수 함수.
 
+// ignore: 그 라우트를 판정하기 전에 지울 표현. 낱말은 같지만 뜻이 다른 말("예외 없이", "영상 요약")을 뺀다.
+// 지운 뒤에도 다른 신호가 남으면 그대로 발화한다.
 // 프로세스 스킬(debug·intake)을 앞에 둔다 — 접근법을 먼저 정하고 구현 스킬이 그 뒤를 따른다.
 export const ROUTES = Object.freeze([
-  { skill: "nereus:debug", why: "버그·실패·예상과 다른 동작", re: /(버그|에러|오류|예외|실패|깨(졌|진|져)|터(졌|져)|크래시|스택\s?트레이스|디버그|디버깅|재현|안\s?(되|돼|됨|먹)|왜\s?(이러|안|그)|이상해|먹통|무한\s?루프|타임아웃|bug|crash|stack\s?trace|traceback|regression|flaky)/i },
+  { skill: "nereus:debug", why: "버그·실패·예상과 다른 동작", ignore: /(예외|에러|오류|실패|버그)\s?없(이|는|도록|게)|(에러|오류|예외)\s?(메시지|화면|페이지)\s?(의|를|을)?\s?(문구|디자인|스타일|색|번역|바꿔|수정)/gi, re: /(버그|에러|오류|예외|실패|깨(졌|진|져)|터(졌|져)|크래시|스택\s?트레이스|디버그|디버깅|재현|안\s?(되|돼|됨|먹)|왜\s?(이러|안|그)|이상해|먹통|무한\s?루프|타임아웃|bug|crash|stack\s?trace|traceback|regression|flaky)/i },
   { skill: "nereus:intake", why: "새 기능·새 프로젝트 시작", re: /(개발해|구축해|처음부터|from\s?scratch|프로젝트\s?(시작|셋업)|착수|(새|신규)\s?(기능|프로젝트|서비스|앱|화면|시스템)|(기능|프로젝트|서비스|앱|시스템)\s?(을|를)?\s?(만들|추가해)|(새|신규)\s?\S{0,6}\s?만들)/i },
   // 설계 문서 리뷰는 review(코드 diff)보다 앞이어야 한다. "디자인 리뷰"는 design 이 가진다 — 여기는 문서 단어가 붙을 때만.
   { skill: "nereus:goldfish", why: "설계 문서·스펙을 새 맥락 서브에이전트로 리뷰 (EGM)", re: /((설계|스펙|명세|제안서|기획서|디자인\s?문서|proposal)\s?(문서|서)?\s?(을|를|좀)?\s?(리뷰|검토|비평)|goldfish|골드피시|\begm\b|elephant.?goldfish|design\s?doc(ument)?s?\s?review)/i },
   // "드리프트 레이싱"·"차량 drift" 는 게임 요청이다. 문서·코드 단어나 리포트·검사 동사가 붙을 때만.
   { skill: "nereus:drift", why: "스펙·README 와 코드의 어긋남 보고", re: /((문서|스펙|명세|readme|설계|코드).{0,12}(드리프트|\bdrift\b)|(드리프트|\bdrift\b)\s?(리포트|report|검사|체크|확인|봐)|(문서|스펙|명세|readme).{0,12}(어긋|안\s?맞|달라졌|낡았|뒤처))/i },
-  { skill: "nereus:montage", why: "여러 씬짜리 영상 제작 (OpenMontage 파이프라인, 무료·유료 공통)", re: /(openmontage|오픈\s?몽타주|(생일|생신|기념|결혼|웨딩|추모|가족|광고|홍보|브랜드|제품|뮤직|다큐|트레일러|시네마틱|숏폼|릴스|쇼츠|유튜브|설명|편집본|몽타주)\s?\S{0,4}\s?(영상|비디오)|뮤직\s?비디오|영상\s?(제작|기획|편집본|콘티|스토리보드)|스토리보드\s?(짜|만들)|(영상|비디오)\s?(스타일|룩)|\blemo\b|opuscar)/i },
-  { skill: "nereus:design", why: "디자인·UI·UX·미감 (taste-skill 은 랜딩일 때만 — page-kind.mjs)", re: /(디자인|ui\b|ux\b|화면|레이아웃|스타일|테마|폰트|타이포|팔레트|색(상|깔)|여백|간격|컴포넌트|예쁘게|이쁘게|미감|보기\s?좋게|반응형|다크\s?모드|css|tailwind|figma)/i },
+  { skill: "nereus:montage", why: "여러 씬짜리 영상 제작 (OpenMontage 파이프라인, 무료·유료 공통)", ignore: /(영상|비디오)\s?(을|를|의)?\s?(좀\s?)?(내용\s?(을|만)?\s?)?(요약|정리|번역|분석|전사|받아\s?쓰|받아\s?적|다운|재생|틀어)|(영상|비디오)\s?(에|에서|의)?\s?(실시간|라이브)\s?자막/gi, re: /(openmontage|오픈\s?몽타주|(생일|생신|기념|결혼|웨딩|추모|가족|광고|홍보|브랜드|제품|뮤직|다큐|트레일러|시네마틱|숏폼|릴스|쇼츠|유튜브|설명|편집본|몽타주)\s?\S{0,4}\s?(영상|비디오)|뮤직\s?비디오|영상\s?(제작|기획|편집본|콘티|스토리보드)|스토리보드\s?(짜|만들)|(영상|비디오)\s?(스타일|룩)|\blemo\b|opuscar)/i },
+  { skill: "nereus:design", why: "디자인·UI·UX·미감 (taste-skill 은 랜딩일 때만 — page-kind.mjs)", ignore: /색(상|깔)?\s?코드\s?(가|이|는|은)?\s?(뭐|무엇|알려)/gi, re: /(디자인|ui\b|ux\b|화면|레이아웃|스타일|테마|폰트|타이포|팔레트|색(상|깔)|여백|간격|컴포넌트|예쁘게|이쁘게|미감|보기\s?좋게|반응형|다크\s?모드|css|tailwind|figma)/i },
   { skill: "nereus:spec", why: "스펙·계획·태스크 분해", re: /(스펙|명세|요구사항|계획\s?(세워|짜)|설계해|태스크로|작업\s?쪼개|로드맵|spec\b|prd\b)/i },
   { skill: "nereus:build", why: "태스크 구현", re: /(구현해|이\s?태스크|다음\s?태스크|코드\s?(써|작성)|기능\s?추가|리팩터|리팩토링|implement)/i },
   { skill: "nereus:e2e", why: "사용자 흐름 E2E", re: /(e2e|엔드투엔드|end.to.end|사용자\s?흐름|플로우\s?테스트|playwright|patrol|시나리오\s?테스트)/i },
-  { skill: "nereus:review", why: "코드 리뷰·검토", re: /(리뷰|코드\s?검토|검토해\s?줘|검토해$|점검해|review|보안\s?(점검|검토|리뷰))/i },
+  { skill: "nereus:review", why: "코드 리뷰·검토", ignore: /(리뷰|review)\s?(코멘트|댓글|의견|comments?)/gi, re: /(리뷰|코드\s?검토|검토해\s?줘|검토해$|점검해|점검\s*[.!]?\s*$|review|보안\s?(점검|검토|리뷰))/i },
   { skill: "nereus:finish", why: "완료·커밋·마무리", re: /(마무리|끝내|완료\s?처리|커밋(하|해)|푸시(하|해)|정리해\s?줘|pr\s?(만들|올려)|배포\s?준비)/i },
   { skill: "nereus:research", why: "시장·기술 조사", re: /(조사(해|를)|리서치|비교(해|해줘)|시장\s?분석|경쟁(사|자)|research|벤치마킹|notebook\s?lm|노트북\s?lm|(노트북|notebook).{0,12}오디오\s?개요)/i },
   { skill: "nereus:image", why: "이미지·아이콘 생성", re: /(이미지\s?(만들|생성|편집)|아이콘|배너|썸네일|일러스트|목업\s?이미지|스토어\s?아트|투명\s?(배경|png)|누끼|나노\s?바나나|nano\s?banana|svg\s?(출력|생성|레이어)|레이어\s?svg)/i },
@@ -53,7 +55,7 @@ export function routePrompt(text, { seen = [], extraRoutes = [] } = {}) {
   const hits = [];
   for (const r of merged(extraRoutes)) {
     if (seen.includes(r.skill)) continue;
-    if (r.re.test(body)) hits.push({ skill: r.skill, why: r.why });
+    if (r.re.test(r.ignore ? body.replace(r.ignore, " ") : body)) hits.push({ skill: r.skill, why: r.why });
     if (hits.length >= MAX_HITS) break;
   }
   return hits;
