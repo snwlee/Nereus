@@ -18,6 +18,7 @@ import { evidenceStatus } from "./lib/evidence.mjs";
 import { loadExtensions } from "./lib/extensions.mjs";
 import { videoGateVerdict, effectiveCwd, VIDEO_GATE_DEFAULTS } from "./lib/video-gate.mjs";
 import { budgetVerdict } from "./lib/budget.mjs";
+import { deletesRoot } from "./lib/ps-delete.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_RULES = JSON.parse(fs.readFileSync(path.join(HERE, "..", "rules.default.json"), "utf8"));
@@ -29,6 +30,15 @@ function loadRules(cwd) {
   const merged = new Map();
   for (const r of [...DEFAULT_RULES, ...readRules(path.join(userConfigDir(), "rules.json")), ...readRules(path.join(projectStateDir(cwd), "rules.json"))]) merged.set(r.id, r);
   return [...merged.values()];
+}
+
+// 정규식으로 표현하기 어려운 규칙은 pattern 대신 check 이름으로 판정 함수를 고른다.
+const CHECKS = { "ps-root-delete": deletesRoot };
+
+function ruleMatches(r, target) {
+  if (r.check) return CHECKS[r.check]?.(target) ?? false;
+  if (typeof r.pattern !== "string") return false;
+  try { return new RegExp(r.pattern).test(target); } catch { return false; } // 잘못된 규칙은 무시(fail-open)
 }
 
 const isEnabled = (r) => r.enabled !== false;
@@ -181,9 +191,7 @@ export function handle(input, deps = {}) {
   for (const r of rules) {
     if (!isEnabled(r)) continue;
     if (r.tools && !r.tools.some((t) => scopes.includes(t))) continue;
-    let re;
-    try { re = new RegExp(r.pattern, r.flags ?? ""); } catch { continue; } // 잘못된 규칙은 무시(fail-open)
-    if (re.test(target)) return { decision: "block", reason: `[nereus:${r.id}] ${r.message}` };
+    if (ruleMatches(r, target)) return { decision: "block", reason: `[nereus:${r.id}] ${r.message}` };
   }
   if (isShell) {
     const g = videoGateCheck({ ...input, tool_name: "Bash", tool_input: { command: target } }, cwd, deps);

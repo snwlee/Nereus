@@ -9,7 +9,7 @@
 // 훅은 사고를 막고 추상화는 면적을 줄인다. 둘 다 필요하다.
 //
 // 기본은 차단이다. 경고로 두면 언젠가 지나가고, NDA 위반은 되돌릴 수 없다.
-import { ndaPathsIn } from "../../lib/nda.mjs";
+import { ndaPathsIn, TOKEN_SPLIT } from "../../lib/nda.mjs";
 
 const SHELL_TOOLS = ["Bash", "PowerShell"];
 const EXTERNAL = ["codex", "agy", "ocr", "curl", "wget", "gh", "scp", "rsync", "invoke-webrequest", "iwr", "invoke-restmethod", "irm"];
@@ -24,7 +24,7 @@ export function ndaGuard(input, opts = {}) {
   if (!SHELL_TOOLS.includes(input?.tool_name)) return { block: false, reason: "" };
 
   const command = String(input?.tool_input?.command ?? "");
-  const tokens = command.split(/\s+/).filter(Boolean);
+  const tokens = command.split(TOKEN_SPLIT).filter(Boolean);
   const usesExternal = tokens.some((t) => EXTERNAL.includes(t.replace(/^.*[/\\]/, "").replace(/\.exe$/i, "").toLowerCase()));
   if (!usesExternal) return { block: false, reason: "" };
 

@@ -17,7 +17,7 @@ export function findPaidMarker(text) {
 /** 명령 앞머리의 `cd X &&` 를 따라간 실제 작업 디렉터리. */
 export function effectiveCwd(command, cwd) {
   let dir = cwd;
-  const re = /(?:^|&&|;)\s*cd\s+("[^"]+"|'[^']+'|[^\s;&|]+)\s*(?=&&|;)/g;
+  const re = /(?:^|&&|;|\n)\s*(?:cd|chdir|sl|pushd|set-location|push-location)\s+(?:-(?:literal)?path\s+)?("[^"]+"|'[^']+'|[^\s;&|]+)\s*(?=&&|;|\n)/gi;
   let m;
   while ((m = re.exec(command))) dir = path.resolve(dir, m[1].replace(/^["']|["']$/g, ""));
   return dir;
@@ -27,7 +27,7 @@ export function effectiveCwd(command, cwd) {
 export function scriptTargets(command, cwd) {
   const dir = effectiveCwd(command, cwd);
   const out = [];
-  const re = /(?:^|[\s;&|(])(?:[^\s;&|]*\/)?(?:python3?(?:\.\d+)?|node|uv\s+run|bun)\s+(?:-[\w-]+\s+)*("[^"]+\.(?:py|mjs|cjs|js)"|'[^']+\.(?:py|mjs|cjs|js)'|[^\s;&|]+\.(?:py|mjs|cjs|js))/g;
+  const re = /(?:^|[\s;&|(])(?:"[^"\n]*[\\/]|'[^'\n]*[\\/]|["']|[^\s;&|"']*[\\/])?(?:python3?(?:\.\d+)?|py|node|uv\s+run|bun)(?:\.exe)?["']?\s+(?:-[\w.-]+\s+)*("[^"]+\.(?:py|mjs|cjs|js)"|'[^']+\.(?:py|mjs|cjs|js)'|[^\s;&|]+\.(?:py|mjs|cjs|js))/gi;
   let m;
   while ((m = re.exec(command))) out.push(path.resolve(dir, m[1].replace(/^["']|["']$/g, "")));
   return out;

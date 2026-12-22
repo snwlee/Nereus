@@ -1,4 +1,4 @@
-# 하네스 점검 결함 수정 (nereus 0.38.0, nereus-game 0.6.7)
+# 하네스 점검 결함 수정 (nereus 0.38.0, nereus-game 0.6.8)
 
 ## 결함과 수정
 - PowerShell 호출이 PreToolUse 가드를 거치지 않았다. matcher 와 셸 판정에 PowerShell 을 넣고, `tools:["Bash"]` 규칙을 PowerShell 에도 적용한다. `Remove-Item` 계열의 루트·홈 재귀 삭제 규칙을 더한다. nereus-game 의 NDA 가드도 같다.

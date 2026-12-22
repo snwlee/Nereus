@@ -24,10 +24,13 @@ const SECRET_RE = [
   /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
 ];
 
+// 이름으로 알아볼 수 있는 비밀값: TOKEN=…, $env:API_KEY = "…", -Password …
+const NAMED_SECRET = /((?:password|passwd|secret|token|api_?key)\w*["']?\s*[=:]\s*|-(?:password|token|secret|api-?key)\s+)("[^"]*"|'[^']*'|[^\s;&|]+)/gi;
+
 export function redact(text) {
   let out = String(text ?? "");
   for (const re of SECRET_RE) out = out.replace(re, "[REDACTED]");
-  return out;
+  return out.replace(NAMED_SECRET, "$1[REDACTED]");
 }
 
 // 세션마다 달라지는 임시 경로. 그대로 서명에 들어가면 재발 불가한 명령이 "반복"으로 승격된다.
@@ -42,6 +45,7 @@ const LEADING_NOISE = [
   /^\s*cd\s+\S+\s*&&\s*/,        // cd <path> && <실제 명령>
   /^\s*[A-Za-z_][A-Za-z0-9_]*=\S*\s+/, // FOO=1 <실제 명령>
   /^\s*[A-Za-z_][A-Za-z0-9_]*=\S*\n+/, // VAR=값 개행 후 실제 명령
+  /^\s*\$(?:env:)?[A-Za-z_]\w*\s*=\s*(?:'[^']*'|"[^"]*"|[^;\s]+)\s*(?:;|\n)\s*/i, // $x = 값; <실제 명령> (PowerShell)
 ];
 
 /** 반복·인과 판정에 쓸 명령 서명. 시크릿 제거 + 임시 경로 정규화 + 앞머리 노이즈 제거 후 상한 적용. */

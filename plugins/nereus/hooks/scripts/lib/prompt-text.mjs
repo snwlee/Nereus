@@ -6,9 +6,9 @@
 const TAG_BLOCK = /<(system-reminder|task-notification|local-command-[a-z]+|command-(?:name|message|args))>[\s\S]*?<\/\1>/g;
 const DATA_BLOCK = /^<<<[ \t]*\r?\n[\s\S]*?^>>>[ \t]*$/gm;
 // 안내는 줄 첫머리에서 열리고 줄 끝에서 닫힌다. 본문에 [Waiting] 같은 대괄호가 들어 있을 수 있다.
-const ORCA_NOTE = /^\[Orca\b[\s\S]*?\][ \t]*$/gm;
-// 예약·자동 실행 프롬프트는 "끝나면 NO_REPLY 로 답하라"로 마무리된다. 사용자가 낱말로 언급한 것과 구분한다.
-const AUTOMATION = /\b(?:reply|end|finish)\b[^\n]{0,60}\bNO_REPLY\b/i;
+const ORCA_NOTE = /^\[Orca(?: rules update)?:[\s\S]*?\][ \t]*$/gm;
+// 예약·자동 실행 프롬프트는 "When done, … NO_REPLY …" 줄로 끝난다. 본문에서 언급한 것과 구분하려고 마지막 줄만 본다.
+const AUTOMATION = /^When done, [^\n]*\bNO_REPLY\b[^\n]*\s*$(?![\s\S])/m;
 // 다른 에이전트가 보낸 메일. 안내를 뗀 뒤 이 머리글로 시작한다.
 const AGENT_MAIL = /^─{4,} From: /;
 
