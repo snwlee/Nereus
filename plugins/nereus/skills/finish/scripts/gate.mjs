@@ -1,30 +1,15 @@
 // finish/review 게이트: 완료 무결성(diff 분류) + 테스트 evidence(FRESH/STALE/MISSING)를 한 번에 판정한다.
 // 사용: node gate.mjs [--base main]   종료코드 0=통과, 1=차단. 출력은 markdown.
-import { run } from "../../../hooks/scripts/lib/exec.mjs";
 import { checkIntegrity, parseDiff } from "../../../hooks/scripts/lib/integrity.mjs";
 import { checkWiring } from "../../../hooks/scripts/lib/wiring.mjs";
 import { evidenceStatus } from "../../../hooks/scripts/lib/evidence.mjs";
 import { designTouched, fileHashes, readRounds, designGate } from "../../../hooks/scripts/lib/design.mjs";
 import { loadConfig } from "../../../hooks/scripts/lib/config.mjs";
 import { globToRegExp } from "../../../hooks/scripts/tdd-guard.mjs";
+import { listFiles, repoRoot, trackedDiff, untrackedAsDiff } from "./gate-diff.mjs";
 import fs from "node:fs";
 import path from "node:path";
-// 본문 검사를 건너뛰려면 확장자와 NUL 을 **둘 다** 만족해야 한다. 하나만 보면 NUL 하나 넣은 소스나
-// 이름만 바꾼 텍스트가 검사를 피한다. 텍스트 형식(svg 등)은 여기 넣지 않는다.
-const BINARY_EXT = /\.(png|jpe?g|gif|webp|bmp|ico|tiff?|heic|avif|psd|pdf|zip|gz|tgz|7z|rar|jar|apk|aab|class|so|dll|dylib|exe|wasm|mp3|wav|ogg|flac|m4a|aac|mp4|mov|webm|avi|mkv|ttf|otf|woff2?|sqlite|glb|blend|fbx)$/i;
-const SNIFF_BYTES = 8000;
-
-// 미추적 파일은 git diff 에 안 나오므로 전체를 추가 라인으로 간주한 가짜 diff 를 만든다.
-export function untrackedAsDiff(cwd, files, readFile = (p) => fs.readFileSync(p)) {
-  return files.map((f) => {
-    let buf; try { buf = Buffer.from(readFile(path.join(cwd, f))); } catch { return ""; }
-    const body = buf.toString("utf8");
-    if (body.length > 200000) return "";
-    const binary = BINARY_EXT.test(f) && buf.subarray(0, SNIFF_BYTES).includes(0);
-    const lines = binary ? [`Binary files /dev/null and b/${f} differ`] : body.split("\n").map((l) => "+" + l);
-    return [`diff --git a/${f} b/${f}`, `+++ b/${f}`, ...lines].join("\n");
-  }).filter(Boolean).join("\n");
-}
+export { untrackedAsDiff };
 
 const isFilled = (v) => typeof v === "string" && v !== "";
 
@@ -56,10 +41,10 @@ export function listRepoRefs(cwd, tracked, readFile = (p) => fs.readFileSync(p, 
     .filter(Boolean);
 }
 
-export function gateReport({ diff, evidence, exclude = [], listRefs = null, design = null }) {
+export function gateReport({ diff, evidence, exclude = [], listRefs = null, design = null, unscanned = [] }) {
   const found = checkIntegrity(diff);
   const wiring = listRefs ? checkWiring({ files: parseDiff(diff), listRefs }) : { findings: [] };
-  const findings = excludeFindings([...found.findings, ...wiring.findings], exclude);
+  const findings = excludeFindings([...found.findings, ...wiring.findings, ...new Map(unscanned.map((f) => [f.file, f])).values()], exclude);
   const integrity = { pass: findings.length === 0, findings };
   const lines = ["## 완료 게이트", ""];
   lines.push(`- 테스트 evidence: **${evidence.status}**${evidence.status === "MISSING" ? " (run-tests.mjs 로 테스트를 실행해 기록하세요)" : evidence.status === "STALE" ? " (코드가 바뀐 뒤 테스트를 다시 돌리지 않았음)" : evidence.passing ? ` (${evidence.command} 통과)` : ` (${evidence.command} **실패**)`}`);
@@ -79,30 +64,25 @@ if (process.argv[1] && /gate\.mjs$/.test(process.argv[1])) {
   const cwd = process.cwd();
   const i = process.argv.indexOf("--base");
   const base = i > -1 ? process.argv[i + 1] : null;
-  const diffArgs = base ? ["diff", `${base}...HEAD`] : ["diff", "HEAD"];
-  let diff = run("git", diffArgs, { cwd }).stdout;
-  if (!base) {
-    diff += run("git", ["diff", "--cached"], { cwd }).stdout;
-    const untracked = run("git", ["ls-files", "--others", "--exclude-standard"], { cwd }).stdout.split("\n").filter(Boolean);
-    diff += "\n" + untrackedAsDiff(cwd, untracked);
-  }
+  const unscanned = [];
+  const root = repoRoot(cwd);
+  const others = base ? [] : listFiles(root, ["--others", "--exclude-standard"], unscanned);
+  let diff = trackedDiff(root, base ? [[`${base}...HEAD`]] : [["HEAD"], ["--cached"]], unscanned);
+  if (!base) diff += "\n" + untrackedAsDiff(root, others, null, unscanned);
   const cfg = loadConfig({ cwd });
   // 참조 후보에 미추적 파일도 넣는다. 새 스킬은 스크립트와 SKILL.md 가 같은 커밋에서 함께
   // 처음 생기므로, 추적 파일만 보면 그 SKILL.md 를 못 보고 방금 만든 스크립트를 unwired 로 오탐한다.
-  const tracked = [
-    ...run("git", ["ls-files"], { cwd }).stdout.split("\n"),
-    ...run("git", ["ls-files", "--others", "--exclude-standard"], { cwd }).stdout.split("\n"),
-  ].filter(Boolean);
+  const tracked = [...listFiles(root), ...listFiles(root, ["--others", "--exclude-standard"])];
   // 디자인 표면을 만졌으면 impeccable 비평 라운드를 요구한다 (design.enforce="block" 기본).
   const touched = designTouched(diff, { exclude: cfg.design?.exclude ?? [] });
   const design = designGate({
     touched,
-    hashes: fileHashes(cwd, touched.map((t) => t.file)),
+    hashes: fileHashes(root, touched.map((t) => t.file)),
     created: touched.filter((t) => t.created).map((t) => t.file),
     rounds: readRounds(cwd),
     enforce: cfg.design?.enforce ?? "block",
   });
-  const r = gateReport({ diff, evidence: evidenceStatus(cwd), exclude: cfg.gate?.exclude ?? [], design, listRefs: () => listRepoRefs(cwd, tracked) });
+  const r = gateReport({ diff, evidence: evidenceStatus(cwd), exclude: cfg.gate?.exclude ?? [], design, unscanned, listRefs: () => listRepoRefs(root, tracked) });
   process.stdout.write(r.markdown + "\n");
   process.exit(r.pass ? 0 : 1);
 }

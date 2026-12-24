@@ -1,7 +1,7 @@
 // 완료 무결성 분류기. diff 텍스트만 보고 "끝났다"는 주장을 거부할 근거를 찾는다. 파일 실행 없음, 순수 함수.
 // 카테고리: todo_marker, placeholder, skipped_test, stub, guard_removed, silent_failure
 // silent_failure 출처: ecc silent-failure-hunter 를 diff 휴리스틱으로 축소 이식 (빈 catch·삼킴 fallback·except-pass).
-const DOC_EXT = /\.(md|mdx|txt|rst|adoc)$/i;
+export const DOC_EXT = /\.(md|mdx|txt|rst|adoc)$/i;
 const TEST_FILE = /(^|\/)(test|tests|__tests__|spec)\/|(_test|Test|Tests|\.test|\.spec)\.[a-z]+$/;
 
 const ADDED_RULES = [
