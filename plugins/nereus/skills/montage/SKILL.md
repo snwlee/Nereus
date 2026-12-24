@@ -55,7 +55,58 @@ cd ~/OpenMontage && make setup
 4. **제안 단계에서 총비용을 사용자에게 보인다.** 공급자 `estimate_cost` 합계 + 재시도 여유.
 5. **스토리보드 승인 게이트(Backlot)** — 장면별 테이크·프롬프트·장당 비용. 사용자가 승인하기 전엔 생성하지 않는다.
    사용자가 PC 를 못 보면 스토리보드를 사용자가 볼 수 있는 곳(공유 페이지 등)에 띄운다.
-6. 생성 → 조립 → **효과음은 `nereus:sfx`**(합성 → Openverse → 유료 폴백, 정점을 컷에 맞춰 믹스, `SOUNDS.md`) → **렌더 후 자기검토**(ffprobe 길이, 프레임 샘플, 오디오 레벨). 통과 전에는 "완성"이라 하지 않는다.
+6. 생성 → 조립 → **효과음은 `nereus:sfx`**(합성 → Openverse → 유료 폴백, 정점을 컷에 맞춰 믹스, `SOUNDS.md`) → **렌더 후 자기검토**(아래 절). 통과 전에는 "완성"이라 하지 않는다.
+
+### 렌더 후 자기검토
+
+렌더 중간물이 아니라 **내보낸 파일**(`$V`)로 한다. 세 항목의 관찰 결과를 적어 사용자에게 함께 보낸다. 확인하지 못한 항목이 있으면 "완성"이 아니다.
+
+아래는 **한 셸 호출로 통째로** 실행한다(나눠 돌리면 변수가 사라져 검사가 거짓 통과한다).
+```bash
+V=out.mp4; O=$(mktemp -d); echo "$O"
+D=$(ffprobe -v error -select_streams v:0 -show_entries stream=duration -of csv=p=0 "$V")           # 영상 스트림 길이 (오디오가 더 길 수 있다)
+case "$D" in ''|N/A) D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$V") ;; esac
+# 1. 휴대폰 폭 프레임: 처음 · 중간 · 끝 직전
+n=1; for t in 1 $(echo "$D" | awk '{print $1/2, $1-0.5}'); do
+  ffmpeg -v error -ss "$t" -i "$V" -frames:v 1 -vf scale=390:-2 "$O/phone$n.png"; test -s "$O/phone$n.png" || echo "phone$n 실패"; n=$((n+1)); done
+# 2. 늘어지는 구간
+ffmpeg -hide_banner -i "$V" -map 0:v:0 -vf freezedetect=n=-60dB:d=2 -f null - 2>&1 | grep freeze_   # 출력 없음 = 2초 이상 완전 정지 없음 · freeze_end 없음 = 끝까지 정지
+ffmpeg -v error -i "$V" -vf "fps=1,scale=160:-2,tile=6x5" -fps_mode vfr "$O/sheet%02d.png"              # 한 장 = 30초
+# 3. 파일 직접 검사
+ffprobe -v error -count_frames -select_streams v:0 \
+  -show_entries stream=codec_name,width,height,avg_frame_rate,duration,nb_read_frames,pix_fmt,color_range,color_space,color_transfer,color_primaries \
+  -of default=nw=1 "$V"
+ffprobe -v error -select_streams a -show_entries stream=codec_name,duration -of csv=p=0 "$V"          # 출력이 없으면 오디오 없음
+ffmpeg -hide_banner -i "$V" -vn -af volumedetect,silencedetect=n=-50dB:d=2 -f null - 2>&1 | grep -E '_volume|silence_'   # 오디오가 있을 때
+ffmpeg -v error -xerror -i "$V" -f null -                                                              # 전체 디코드, 출력이 없어야 한다
+for p in 0.5 0.9; do                                                                                   # 탐색 재생
+  ffmpeg -v error -ss "$(echo "$D $p" | awk '{print $1*$2}')" -i "$V" -frames:v 1 "$O/seek$p.png"; test -s "$O/seek$p.png" || echo "seek $p 실패"; done
+```
+
+**1. 소리 없이, 휴대폰 폭에서** — `phone*.png` 를 눈으로 본다. 내레이션·음악의 도움은 없다고 친다.
+- phone1: **처음 약속**이 읽히는가(무슨 영상이고 왜 볼지)
+- phone2: **중간 근거**가 읽히는가(약속을 뒷받침하는 실물·결과)
+- phone3: **끝에 남는 것**이 읽히는가(이름·메시지·행동)
+
+글자가 안 읽히면 키우거나 줄여 다시 렌더한다. 읽는 시간은 한 장으로 알 수 없으니 콘택트 시트에서 글자가 몇 초 떠 있는지도 센다.
+
+**2. 늘어지는 구간** — 정지 구간 출력과 1초 간격 콘택트 시트(`sheet*.png`)에서 거의 안 변하는 구간(타이머·커서·작은 부분만 움직임)도 찾는다.
+찾은 구간마다 시각과 판정을 적는다: **의도한 쉼**(읽을 시간, 큰 장면 직전의 정적, 1~1.5초 끝 고정)이면 둔다. 아니면 더 일찍 자르거나 다음 사건을 당긴다. 흔들림·배경 맥동으로 때우지 않는다. 2초는 찾는 기준이지 합격선이 아니다.
+
+**3. 파일 직접 검사** — 렌더러 로그나 설정값을 믿지 않는다.
+
+| 항목 | 맞아야 하는 것 |
+|---|---|
+| 길이 | 영상 `duration` = 스토리보드 길이, 오디오 `duration` 과도 비슷 |
+| 디코드 프레임 수 | `nb_read_frames` ≈ 영상 `duration` × `avg_frame_rate` |
+| 크기 | 주문한 `width`×`height` |
+| 색 | 웹 H.264 면 `yuv420p` · `tv` · `bt709` 셋. `unknown` 은 보고한다. seek 프레임의 색이 원본 소재와 다르지 않은가 |
+| 오디오 | 있어야 하면 있고 무음이 아니며, `silence_` 구간은 의도한 것인지 판정한다. 무음 영상이면 스트림 유무가 주문과 같다 |
+| 탐색 재생 | 전체 디코드 오류 없음, 중간·끝 쪽 seek 에서 프레임이 나온다 |
+
+ffmpeg 는 브라우저·휴대폰 플레이어의 재생과 소리의 질까지는 확인하지 못한다. 그 부분은 안 봤다고 적는다.
+
+검수 방법 출처: [Leonxlnx/cinetic](https://github.com/Leonxlnx/cinetic) (MIT). 방법만 가져와 다시 썼고 코드·스킬은 넣지 않았다.
 
 ### 스타일 출처와 동반 도구
 

@@ -125,3 +125,65 @@ describe("listRepoRefs — 미추적 파일", () => {
   });
 });
 
+
+// 게이트가 이 파일 자체를 잡지 않게 마커를 나눠서 만든다.
+const MARK = "??" + "?";
+const TODO = "TO" + "DO";
+const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]), Buffer.from(`JFIF\n${MARK}\n`)]);
+const scan = (file: string, content: Buffer | string) =>
+  gateReport({
+    diff: untrackedAsDiff("/r", [file], () => content),
+    evidence: { status: "FRESH", passing: true, command: "npm test" },
+  });
+
+describe("finish gate — 미추적 바이너리", () => {
+  it("JPEG 는 본문을 검사하지 않고 파일 헤더를 남긴다", () => {
+    const d = untrackedAsDiff("/r", ["a/SizeNESW.JPG"], () => JPEG);
+    expect(d).toContain("diff --git a/a/SizeNESW.JPG b/a/SizeNESW.JPG");
+    expect(d).toContain("Binary files /dev/null and b/a/SizeNESW.JPG differ");
+    expect(d).not.toContain(MARK);
+    expect(scan("a/SizeNESW.JPG", JPEG).pass).toBe(true);
+  });
+  it("NUL 을 넣은 소스는 계속 검사한다", () => {
+    expect(scan("src/a.js", `const a = "\0";\n// ${TODO}`).integrity.findings.map((f) => f.category)).toEqual(["todo_marker"]);
+  });
+  it("바이너리 확장자를 단 텍스트는 계속 검사한다", () => {
+    expect(scan("src/a.jpg", Buffer.from(`// ${TODO}`)).pass).toBe(false);
+  });
+  it("NUL 이 앞 8,000바이트 뒤에만 있으면 검사한다", () => {
+    expect(scan("src/a.png", `// ${TODO}\n${"a".repeat(8000)}\0`).pass).toBe(false);
+  });
+});
+
+describe("finish gate — 범주 한정 gate.exclude", () => {
+  const findings = [
+    { file: "data/a.json", category: "placeholder" },
+    { file: "data/a.json", category: "todo_marker" },
+    { file: "src/b.js", category: "placeholder" },
+  ];
+  it("지정한 파일의 그 범주만 뺀다", () => {
+    expect(excludeFindings(findings, [{ glob: "data/*.json", category: "placeholder" }])).toEqual(findings.slice(1));
+  });
+  it("문자열 항목과 섞어 쓴다", () => {
+    expect(excludeFindings(findings, ["src/**", { glob: "data/a.json", category: "todo_marker" }])).toEqual([findings[0]]);
+  });
+  it("잘못된 항목은 아무것도 빼지 않는다", () => {
+    const bad: unknown[] = [
+      null, 1, [], ["**"], {}, { glob: "**" }, { category: "placeholder" },
+      { glob: "**", category: "" }, { glob: "", category: "placeholder" },
+      { glob: "**", category: ["placeholder"] }, { glob: ["**"], category: "placeholder" },
+      { glob: "**", categroy: "placeholder" }, { glob: "**", category: "*" },
+    ];
+    expect(excludeFindings(findings, bad)).toEqual(findings);
+    for (const notList of [null, "**", { glob: "**", category: "placeholder" }])
+      expect(excludeFindings(findings, notList as any)).toEqual(findings);
+  });
+  it("gateReport 에서도 다른 범주는 계속 차단한다", () => {
+    const r = gateReport({
+      diff: diff("data/a.json", [`"Song ${MARK}"`, `"${TODO}"`]),
+      evidence: { status: "FRESH", passing: true, command: "npm test" },
+      exclude: [{ glob: "data/a.json", category: "placeholder" }],
+    });
+    expect(r.integrity.findings.map((f) => f.category)).toEqual(["todo_marker"]);
+  });
+});
