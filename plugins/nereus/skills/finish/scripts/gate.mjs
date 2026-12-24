@@ -9,21 +9,43 @@ import { loadConfig } from "../../../hooks/scripts/lib/config.mjs";
 import { globToRegExp } from "../../../hooks/scripts/tdd-guard.mjs";
 import fs from "node:fs";
 import path from "node:path";
+// 본문 검사를 건너뛰려면 확장자와 NUL 을 **둘 다** 만족해야 한다. 하나만 보면 NUL 하나 넣은 소스나
+// 이름만 바꾼 텍스트가 검사를 피한다. 텍스트 형식(svg 등)은 여기 넣지 않는다.
+const BINARY_EXT = /\.(png|jpe?g|gif|webp|bmp|ico|tiff?|heic|avif|psd|pdf|zip|gz|tgz|7z|rar|jar|apk|aab|class|so|dll|dylib|exe|wasm|mp3|wav|ogg|flac|m4a|aac|mp4|mov|webm|avi|mkv|ttf|otf|woff2?|sqlite|glb|blend|fbx)$/i;
+const SNIFF_BYTES = 8000;
+
 // 미추적 파일은 git diff 에 안 나오므로 전체를 추가 라인으로 간주한 가짜 diff 를 만든다.
-export function untrackedAsDiff(cwd, files, readFile = (p) => fs.readFileSync(p, "utf8")) {
+export function untrackedAsDiff(cwd, files, readFile = (p) => fs.readFileSync(p)) {
   return files.map((f) => {
-    let body = ""; try { body = readFile(path.join(cwd, f)); } catch { return ""; }
+    let buf; try { buf = Buffer.from(readFile(path.join(cwd, f))); } catch { return ""; }
+    const body = buf.toString("utf8");
     if (body.length > 200000) return "";
-    return [`diff --git a/${f} b/${f}`, `+++ b/${f}`, ...body.split("\n").map((l) => "+" + l)].join("\n");
+    const binary = BINARY_EXT.test(f) && buf.subarray(0, SNIFF_BYTES).includes(0);
+    const lines = binary ? [`Binary files /dev/null and b/${f} differ`] : body.split("\n").map((l) => "+" + l);
+    return [`diff --git a/${f} b/${f}`, `+++ b/${f}`, ...lines].join("\n");
   }).filter(Boolean).join("\n");
 }
 
-// gate.exclude(glob) 는 diff 를 잘라내지 않고 findings 만 거른다.
+const isFilled = (v) => typeof v === "string" && v !== "";
+
+// 항목 하나를 판정 함수로 바꾼다. 문자열은 그 파일의 모든 범주, {glob, category} 는 그 범주만.
+// 그 밖의 모양은 null — 잘못 쓴 선언이 검사를 넓게 끄면 안 된다.
+function toExcludeRule(entry) {
+  if (typeof entry === "string") {
+    const re = globToRegExp(entry);
+    return (f) => re.test(f.file);
+  }
+  if (!isFilled(entry?.glob) || !isFilled(entry?.category)) return null;
+  const re = globToRegExp(entry.glob);
+  return (f) => f.category === entry.category && re.test(f.file);
+}
+
+// gate.exclude 는 diff 를 잘라내지 않고 findings 만 거른다.
 // diff 에서 파일을 통째로 빼면 "테스트도 함께 바뀌었다" 같은 문맥까지 사라져 정당한 변경이 오탐된다.
-export function excludeFindings(findings, globs = []) {
-  if (!globs.length) return findings;
-  const res = globs.map(globToRegExp);
-  return findings.filter((f) => !res.some((re) => re.test(f.file)));
+export function excludeFindings(findings, entries = []) {
+  if (!Array.isArray(entries)) return findings;
+  const rules = entries.map(toExcludeRule).filter(Boolean);
+  return findings.filter((f) => !rules.some((match) => match(f)));
 }
 
 // 저장소에서 "여기 연결됐나"를 볼 만한 파일만 모은다. 테스트는 참조로 치지 않으므로 제외한다.
