@@ -29,7 +29,8 @@ function repo() {
   return { dir, git, write, gate, gateIn };
 }
 
-afterEach(() => { for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true }); });
+// Windows 의 git 은 래퍼가 자식을 띄운다. 버퍼 초과로 git 이 종료되면 자식이 잠깐 남아 폴더를 붙잡는다(EBUSY).
+afterEach(() => { for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); });
 
 describe("게이트 — 비ASCII 이름", () => {
   it("한글 이름의 미추적 파일을 검사한다", () => {
