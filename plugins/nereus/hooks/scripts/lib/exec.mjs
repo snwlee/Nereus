@@ -29,6 +29,6 @@ export const which = resolveExecutable;
 export function run(cmd, args = [], opts = {}) {
   const bin = resolveExecutable(cmd, opts);
   if (!bin) return { ok: false, status: null, stdout: "", stderr: `not found: ${cmd}` };
-  const r = spawnSync(bin, args, { encoding: "utf8", shell: false, timeout: opts.timeoutMs ?? 60000, cwd: opts.cwd, env: opts.env ?? process.env, input: opts.input });
-  return { ok: r.status === 0, status: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? (r.error ? String(r.error) : "") };
+  const r = spawnSync(bin, args, { encoding: "utf8", shell: false, timeout: opts.timeoutMs ?? 60000, cwd: opts.cwd, env: opts.env ?? process.env, input: opts.input, ...(opts.maxBuffer ? { maxBuffer: opts.maxBuffer } : {}) });
+  return { ok: r.status === 0, status: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? (r.error ? String(r.error) : ""), error: r.error?.code };
 }
