@@ -61,3 +61,19 @@ Changes: AI bot list split by role (search / user / training); blocking a
 training bot is reported but not scored. The 6-dimension content rubric in
 SKILL.md is written fresh; the upstream rubric text and its citation-lift
 statistics were not copied.
+
+---
+
+The post-render review steps in skills/montage/SKILL.md follow the review
+methods of:
+
+  cinetic (skills/cinetic-studio)
+  https://github.com/Leonxlnx/cinetic
+  (commit 3f7836b6b7b49f09c4b9768d8930b1ca8004164b)
+  Copyright (c) 2026 Leonxlnx
+  Licensed under the MIT License. A copy is included at
+  LICENSES/MIT-cinetic.txt.
+
+Changes: only the review ideas (muted phone-width watch, still-stretch check,
+checks on the exported file) were taken, rewritten in Korean with plain
+ffmpeg/ffprobe commands. No code, skill or plugin files were copied.
