@@ -8,6 +8,16 @@ description: Unity 개발 절차 — 2D 폰게임 중심. 헤드리스 테스트
 nereus:common 규칙을 따른다. 워크플로는 **nereus 코어가 소유한다** — 이 스킬은 Unity 고유 절차만 담는다.
 도메인 판단(레벨·스토리·UI/UX·에셋·밸런싱)은 도메인 스킬이 하고, 여기서 되풀이하지 않는다.
 
+게임 착수 때 소스·에셋이 필요하면 `nereus-game:asset`에서 목표와 예산을 정한다. 수직 슬라이스가 동작한 뒤 같은 절차로 후보를 선정하고 플레이 결과를 기록한다.
+
+### 환경과 소품
+
+SimReady는 Blender에서 검수한 파생 모델만 반입한다. 리그 없이 단위·재질·LOD·충돌체와 모바일 텍스처 압축을 점검하고 Frame Debugger에서 드로우콜, Profiler에서 삼각형·텍스처 메모리, Build Report에서 증가량을 확인한다. 목표 폰에서 이동·터치·가림과 로딩·프레임을 asset §6에 따라 전후 비교하고 크레딧 표시를 확인한다.
+
+### OpenGame 등 리깅 모델 반입
+
+Blender 검수 후 게임 전용 FBX를 임포트한다. 모델 Rig를 Humanoid로 설정하고 Avatar 본 매핑과 T 포즈를 확인한다. 동작은 같은 골격이면 Copy From Other Avatar로 연결하고 다르면 매핑을 별도 검증한다. Animator 전이·루프·루트 모션과 이동 코드의 중복, 발 미끄러짐·관통·재질 채널을 확인한다. 모바일 플랫폼별 Max Size와 압축 포맷을 조정하고 Build Report와 Profiler로 용량·삼각형·텍스처 메모리를 비교한다. 목표 기기에서 이동·상호작용을 실제 플레이하여 asset §6의 전후 기록과 perf 판정에 연결한다.
+
 ## 1. 프로젝트 전제
 
 `ProjectSettings/ProjectVersion.txt` 가 있어야 Unity 스택으로 인식된다.

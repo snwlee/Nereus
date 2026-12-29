@@ -111,3 +111,47 @@ describe("Blender MCP (rust-blender-mcp) 안내", () => {
     }
   });
 });
+
+describe("게임 에셋 선정", () => {
+  const { routes: extraRoutes } = loadExtensions({ readJson, records });
+  const skills = (prompt: string) => routePrompt(prompt, { extraRoutes }).map(h => h.skill);
+  const readSkill = (name: string) => fs.readFileSync(`plugins/nereus-game/skills/${name}/SKILL.md`, "utf8");
+  const asset = readSkill("asset");
+
+  it.each(["3D 게임 미술 개선", "게임 소스 재사용"])("%s에서 선정 절차를 안내한다", prompt => {
+    expect(skills(prompt)).toContain("nereus-game:asset");
+  });
+
+  it.each([["2D 게임 착수", "unity"], ["3D 게임 개발 시작", "craft"]])("%s에서 기존 엔진과 제작 절차를 거친다", (prompt, skill) => {
+    expect(skills(prompt)).toContain("nereus-game:" + skill);
+    expect(readSkill(skill)).toContain("nereus-game:asset");
+  });
+
+  it.each(["비게임 소스 재사용", "앱 미술 개선", "웹 소스 재사용", "게임 입력 버그 수정", "Unity Asset Store 가격표 번역"])("%s에 선정을 추가하지 않는다", prompt => {
+    expect(skills(prompt)).not.toContain("nereus-game:asset");
+  });
+
+  it("슬라이스 계획에서 목표를 정하고 보유 자료를 먼저 본다", () => {
+    expect(readSkill("craft")).toContain("nereus-game:asset");
+    expect(asset).toMatch(/보유.*먼저[\s\S]*Patch 에셋 라이브러리/);
+    expect(asset).toMatch(/입력 버그.*생략/);
+  });
+
+  it("부분 라이선스와 미승인 구매를 보류한다", () => {
+    expect(asset).toMatch(/한정 무료.*종료.*취득 후/);
+    expect(asset).toMatch(/코드.*음원.*각각.*상업 이용.*불명확.*보류/);
+    expect(asset).toMatch(/Unity Asset Store.*itch\.io.*오너 승인 전.*구매 금지/);
+  });
+
+  it("VARCO 조건 하나만 빠져도 후보에서 제외한다", () => {
+    expect(asset).toMatch(/VARCO 3D MCP.*연결.*권리.*비용.*전송 승인.*하나라도.*제외/);
+  });
+
+  it("모의 결과로 확대하지 않고 전후 실측과 출처를 남긴다", () => {
+    expect(asset).toMatch(/대표 장면.*기기.*카메라.*입력.*실제 플레이/);
+    expect(asset).toMatch(/첫 로딩.*전송량.*p95/);
+    expect(asset).toMatch(/모의.*보류/);
+    expect(asset).toMatch(/docs\/assets.md.*제작자.*URL.*전후.*탈락/);
+    expect(asset).toMatch(/재사용.*권한을 다시 확인/);
+  });
+});

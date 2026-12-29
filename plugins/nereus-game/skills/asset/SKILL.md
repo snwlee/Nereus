@@ -1,12 +1,61 @@
 ---
 name: asset
-description: 에셋 파이프라인 — 2D·3D·오디오 생성부터 엔진 반입까지의 경유 규칙. 3D 는 반드시 Blender 를 거친다. 트리거 "에셋", "스프라이트", "모델", "텍스처", "사운드", "BGM".
+description: 게임 착수·미술 개선·소스 재사용 — 2D·3D·오디오 선정부터 플레이 검증까지. 3D 는 반드시 Blender 를 거친다. 트리거 "에셋", "스프라이트", "모델", "텍스처", "사운드", "BGM".
 ---
 
 # asset
 
 nereus:common 규칙을 따른다. 담당 에이전트: art-director.
-**엔진과 무관하다** — 반입 직전까지가 이 스킬의 범위다.
+**게임 작업에만 적용한다.** 비게임 요청이나 자료 교체가 필요 없는 입력 버그 수정은 생략한다.
+엔진별 반입과 실행은 해당 엔진 담당자가 맡는다.
+
+## 선정 목표와 후보
+
+착수 때는 플레이에서 개선할 점 하나(예: 적과 배경 구별), 목표 기기·화풍·용량·로딩·프레임 예산을 스펙에 적고 대표 장면 검증을 태스크에 넣는다.
+신작은 `nereus-game:craft`의 수직 슬라이스가 동작한 뒤 자리표시자를 기준으로 비교한다. 기존 게임은 교체 전 빌드를 쓴다.
+
+1. 프로젝트와 보유 목록에서 소스·에셋을 먼저 찾는다. 부족한 부분만 제작자 원문과 §0.5 Patch 등에서 검색한다.
+2. 무료·한정 무료도 제작자 원문에서 상업 이용, 행사 종료 시각과 시간대, 취득 후 계속 쓸 조건을 확인한다. 할인만 보고 일괄 취득하거나 새 약관에 대신 동의하지 않는다.
+3. Unity Asset Store와 itch.io 등의 유료 후보는 가격·절약 시간·무료 대안을 비교만 한다. 오너 승인 전 구매 금지.
+4. 보유품을 포함해 코드·그림·모델·폰트·음원 각각의 상업 이용, 변경, 표시 의무, 좌석·프로젝트·엔진 제한, 웹 원본 노출과 재배포 조건을 확인한다. 하나라도 불명확한 항목은 보류하고 대체한다. 외부 코드·설치 스크립트는 실행 전에 검토한다.
+5. 적합한 3D 모델이 없을 때만 자체 제작과 비교한다. VARCO 3D MCP는 실제 연결, 입력 자료 권리와 출력물 상업 이용 권리, 비용 확인과 유료 실행 승인, 해당 자료의 외부 전송 승인 중 하나라도 빠지면 후보에서 제외한다. 이때는 단순한 자체 모델로 검증한다. 생성 경로와 무관하게 §1의 Blender 경유는 필수다.
+
+### 게임용 외부 공급처 공통 절차
+
+보유품으로 채우지 못한 슬롯마다 기획상의 기능·화풍·역할·리그·필수 동작·기기 예산을 정한다. 해당 공급처에서 공개 가능한 키워드만 자동 조회한다. 기획서·프로젝트 파일·개인정보를 전송하지 않는다. 후보별 원문과 권리부터 확인하고 적합도·변환 비용·예상 크기를 비교해 필요한 파일만 고른다. 실패·빈 결과·권리 불명은 보류로 기록하고 보유 대체품이나 자리표시자로 진행한다. 취득 기록은 §6으로 넘긴다.
+
+### OpenGame GCD — 3D 캐릭터·NPC·애니메이션
+
+[목록](https://opengame.io/gcd), [서비스 약관](https://opengame.io/terms)과 [공식 CLI·API](https://github.com/opengamehq/game-character-database#api)를 확인한다. 기본은 아래 Node CLI와 공개 REST다. 이미 구성된 공식 CLI의 `characters search` 또는 MCP도 검색에만 선택 가능하다. 전역 설치·자동 등록은 하지 않는다.
+
+기획에서 검색어와 [분류 키](https://characters.opengame.io/v1/types)를 정해 아래 예시를 바꾼다. 플러그인 루트에서 실행한다. 동작만 필요하면 character를 빼고 모델만 필요하면 motions를 뺀다.
+
+```sh
+node lib/opengame.mjs <<'JSON'
+{"use":"own-game","ownedGap":true,"rig":"mixamo-humanoid","character":{"q":"knight","genre":"fantasy-rpg","style":"painterly","role":"warrior-knight"},"motions":["standard_run"]}
+JSON
+```
+
+- 검색별 최대 3개를 비교한다. 모델은 FBX ZIP 바이트와 삼각형 수 순이다. 원문에서 실루엣·화풍·역할을 확인하고 동작의 길이·루프·본 호환성을 대조한다. 첫 결과 자동 채택 금지.
+- [GCD 약관](https://github.com/opengamehq/game-character-database/blob/main/LICENSE.md) 2026-12-26 시행본은 자체 완성 게임 내 수정·상업 이용을 허용하고 표시 의무가 없다. 원본·수정본·동작·카탈로그를 개별 공유하거나 공개 저장소, 패키지, 플러그인, 템플릿, 공용 라이브러리에 넣지 않는다. 타인에게는 목록 링크만 제공한다. 다른 권리나 출처가 불명확하면 보류한다.
+- 취득할 때만 최신 약관 전문과 대상 게임 권리를 대조한 뒤 같은 JSON 최상위에 `"selection":{"model":"선택한 ID","clips":["standard_run"],"reviewedLicense":"ee45fdf69a8dad705be20b29e2003d26659da5d8d5dd4f0b53ec278bb1e00c43"}`를 추가한다. 불필요한 키는 생략한다. 값은 위 시행본 원문 SHA-256이다. 변경 시 자동 갱신하지 말고 재검토한다. 전체 동작 묶음은 받지 않는다.
+- 비공개 임시 폴더의 manifest.json에서 ID·파일 해시·URL·취득일·권리 근거를 게임별 비공개 기록으로 옮긴다. ZIP 내부 경로와 형식을 점검하고 모델·텍스처와 선택 동작만 §1 Blender로 보낸다. 임시본은 정리한다. 게임 전용 변환본만 반입하고 공개 Git·공유 패키지·릴리스 파일 목록에서 원본과 독립 배포물이 제외됐는지 검사한다.
+- 모바일은 빌드 증가량·장면 전체 삼각형 수·텍스처 메모리 예산을 먼저 배분한다. Blender에서 스킨 변형을 보며 감량·LOD를 적용하고 텍스처 축소·압축, 미사용 클립 제거 후 재측정한다. Unity는 `nereus-game:unity`의 반입 절차와 §6을 모두 통과해야 한다.
+
+### NVIDIA SimReady — 실사 게임 소품·환경
+
+[공식 USD](https://huggingface.co/datasets/nvidia/simready-assets)의 모델별 패키지와 [CodePawl 커뮤니티 변환본](https://huggingface.co/datasets/codepawl/simready-glb)의 조건을 모두 확인한다. 보유품이 부족한 게임에서만 아래 Node CLI와 공개 API를 쓴다. 로그인·MCP 설치·전체 동기화는 하지 않는다.
+
+```bash
+node lib/simready.mjs <<'JSON'
+{"use":"own-game","ownedGap":true,"role":"prop","style":"realistic","q":"fireExtinguisher","budget":{"bytes":1000000,"triangles":120000,"textures":6,"largestTextureEdge":1024,"drawCalls":8}}
+JSON
+```
+
+1. 플러그인 루트에서 소품은 prop, 환경은 environment로 두고 영문 모델명 일부와 슬롯별 상한을 넣는다. manifest.jsonl의 optimized 수치로 최대 세 후보를 비교한다. 예시 예산은 모바일 권장값이 아니다. preview로 실루엣·화풍·용도·카메라 거리를 확인한다. 실사와 맞지 않으면 제외한다.
+2. 두 저장소의 해당 버전 카드와 원본 폴더의 com.nvidia.simready.packaging.json, .metadata/LICENSE.txt, 상표·제3자 권리를 확인한다. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)의 저작자·원문·라이선스 링크와 기존 변경·추가 수정 표시, 고지 보존 및 추가 제한 금지를 지킬 수 없거나 불명확하면 중단한다.
+3. 검토 후에만 같은 입력에 `"selection":{"model":"선택한 asset","original":"versions.original 값","conversion":"versions.conversion 값","visualFit":true,"rightsReviewed":true}`를 추가한다. 버전 변경 시 다시 검색·검토한다. glb/의 내장형 한 파일만 받는다. USD 의존 폴더·LOD 묶음·외부 참조는 받지 않는다.
+4. 임시 manifest.json의 credit에 Blender 수정 내역을 더해 CREDITS.md와 게임 내 크레딧에 표시한다. §6 기록 후 임시본을 정리한다. meshopt·WebP 지원을 확인하고 §1 Blender에서 단위·축·재질을 검수해 숨은 면 제거, LOD, 재질 통합, 텍스처 축소와 단순 충돌체 적용 후 다시 측정한다. 디코딩 불가 시 보류한다. 원본 번들·외부 배포 금지.
 
 ## 0. 먼저 전제를 확인한다
 
@@ -176,6 +225,14 @@ Nereus 에 포함된 것이 아니라 외부 스킬(xikhar/pixelcore, MIT)이라
 - 이름 규칙이 일관된가. 나중에 일괄 교체가 가능한 형태인가
 - 라이선스가 상용 배포에 문제없는가 — 생성 모델의 라이선스는 표준 OSS 가 아닌 경우가 많다
 - 외부 에셋의 크레딧이 빠짐없이 `CREDITS.md` 에 있는가 — CC-BY 는 누락이 곧 위반이다
+
+## 6. 대표 장면에서 채택 판정
+
+- 엔진 담당자가 대표 장면 하나에서 기기·빌드 설정·해상도·카메라·입력 순서·측정 구간을 고정해 교체 전후 모두 실제 플레이한다. 같은 동작에서 조작 대상 식별, 화풍 일관성, 터치 가림을 비교한다.
+- 같은 캐시·네트워크 조건에서 첫 로딩(ms), 전송량(bytes), 프레임 시간 p95(ms)를 전후로 적는다. 프레임 표본은 양쪽 모두 같은 목표 FPS로 `nereus-game:perf`에서 판정한다.
+- 모의 결과는 실측과 구분한다. 실측 누락·조건 불일치·체감 개선 없음·예산 초과 시 확대를 보류한다. 개선과 예산 충족을 모두 확인한 뒤에만 다른 장면에 적용한다.
+- 기존 자산 목록 또는 `docs/assets.md`에 후보별 이름·버전, 제작자·원문 URL, 취득일·조건 근거·표시 문구·허용 범위, 승인 근거, 적용 위치, 측정 조건·전후 수치와 채택·탈락·보류 이유를 남긴다. 미취득은 그렇게 표시한다.
+- 다음 프로젝트에는 검색 가능한 요약과 출처만 공유하고 재사용 시 권한을 다시 확인한다. 제한된 원본과 구매 증빙은 공개 저장소에 넣지 않는다.
 
 ## 하지 말 것
 
