@@ -35,7 +35,7 @@ function mock(change = "") {
   json.copy(glb, 20);
   glb.writeUInt32LE(4, 276);
   glb.write("BIN", 280);
-  return vi.fn(async (url: string) => {
+  return vi.fn(async (url: string, options?: RequestInit) => {
     if (url.includes("/api/")) return Response.json({ sha, tags: ["license:cc-by-4.0"] });
     if (url.endsWith("manifest.jsonl"))
       return new Response(
@@ -44,17 +44,25 @@ function mock(change = "") {
     if (url.endsWith("packaging.json"))
       return Response.json({ license: change === "rights" ? "unknown" : "CC-BY-4.0", package_id: "pkg" });
     if (url.endsWith("LICENSE.txt")) return new Response(change === "terms" ? "changed" : "reviewed");
-    if (url.includes("/raw/"))
-      return new Response(
-        "version https://git-lfs.github.com/spec/v1\noid sha256:" + hash("sha256", glb) + "\nsize 288\n",
-      );
+    if (options?.method === "HEAD") {
+      const oid =
+        change === "git" ? hash("sha1", Buffer.concat([Buffer.from("blob 288\0"), glb])) : hash("sha256", glb);
+      return new Response(null, {
+        status: 307,
+        headers: {
+          "x-repo-commit": change === "revision" ? "b".repeat(40) : sha,
+          "x-linked-size": change === "size" ? "289" : "288",
+          "x-linked-etag": '"' + (change === "corrupt" ? "0".repeat(64) : oid) + '"',
+        },
+      });
+    }
     return new Response(change === "short" ? glb.subarray(0, 130) : glb);
   });
 }
-it.each(["plain", "meshopt"])("searches metadata then takes only the reviewed prop %s", async (kind) => {
+it.each(["plain", "meshopt", "git"])("searches metadata then takes only the reviewed prop %s", async (kind) => {
   const get = mock(kind);
   expect((await simReady(plan, get)).candidates[0].asset).toBe(model);
-  const files = () => get.mock.calls.filter(([url]) => url.includes("/resolve/") && url.endsWith(".glb"));
+  const files = () => get.mock.calls.filter(([url, opts]) => opts?.method !== "HEAD" && url.endsWith(".glb"));
   expect(files()).toHaveLength(0);
   const { directory } = await simReady({ ...plan, selection }, get);
   try {
@@ -65,9 +73,11 @@ it.each(["plain", "meshopt"])("searches metadata then takes only the reviewed pr
     rmSync(directory, { recursive: true });
   }
 });
-it.each(["rights", "terms", "external", "short"])("rejects %s", async (change) => {
+it.each(["rights", "terms", "external", "short", "size", "revision", "corrupt"])("rejects %s", async (change) => {
   const get = mock(change);
   await expect(simReady({ ...plan, selection }, get)).rejects.toThrow();
+  if (["size", "revision"].includes(change))
+    expect(get.mock.calls.some(([u, o]) => u.endsWith(".glb") && o?.method !== "HEAD")).toBe(false);
   if (["rights", "terms"].includes(change))
     expect(get.mock.calls.some(([u]) => u.includes("/resolve/") && u.endsWith(".glb"))).toBe(false);
 });

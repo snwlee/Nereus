@@ -25,5 +25,12 @@
   - Grade: 중
   - Done when: 권리·예산·범위·실패 회귀와 전체 검사 통과
 
+- [x] T5. Git 일반 파일과 LFS 파일의 실취득 검증
+  - Files: plugins/nereus-game/lib/simready.mjs, tests/smoke/simready.test.ts
+  - Interfaces: 고정 버전 HEAD → 크기·객체 ID 확인 → 단일 GET
+  - Steps: Run: npm test -- simready · Expected: FAIL → PASS
+  - Grade: 중
+  - Done when: 일반 Git·LFS 해시, 버전·크기 거부 및 임시 샘플 정리 확인
+
 ## Global Constraints
 기존 Vitest 사용. 공개 메타데이터 조회 외 외부 전송·설치·구매 금지. 성능은 게임별 목표 예산을 따른다.

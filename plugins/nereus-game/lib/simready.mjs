@@ -150,15 +150,23 @@ export async function simReady(plan, get = fetch) {
     "원본 약관 재검토 필요",
   );
   const name = item.asset + ".glb";
-  const pointer = (await read(get, raw + "glb/" + name, 1024)).toString();
-  const match = /^version https:\/\/git-lfs.github.com\/spec\/v1\noid sha256:([a-f0-9]{64})\nsize (\d+)\n?$/.exec(
-    pointer,
-  );
   const { bytes } = item.optimized;
-  check(match && Number(match[2]) === bytes, "LFS 크기 불일치");
   const url = converted + "/resolve/" + versions.conversion + "/glb/" + name;
+  // 일반 Git 파일은 /raw/가 본문을 반환한다. HEAD로 두 저장 방식의 객체 ID를 먼저 확인한다.
+  const head = await get(url, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(30000) });
+  const oid = /^"([a-f0-9]{40}|[a-f0-9]{64})"$/.exec(head.headers.get("x-linked-etag"))?.[1];
+  check(
+    [200, 302, 307].includes(head.status) &&
+      oid &&
+      head.headers.get("x-repo-commit") === versions.conversion &&
+      head.headers.get("x-linked-size") === String(bytes),
+    "GLB 버전·크기·객체 ID 확인 필요",
+  );
   const data = await read(get, url, bytes);
-  check(data.length === bytes && hash("sha256", data) === match[1], "GLB 전송 또는 해시 오류");
+  const sha256 = hash("sha256", data);
+  const actual =
+    oid.length === 64 ? sha256 : hash("sha1", Buffer.concat([Buffer.from("blob " + bytes + "\0"), data]));
+  check(data.length === bytes && actual === oid, "GLB 전송 또는 해시 오류");
   checkEmbedded(data);
   const license = "https://creativecommons.org/licenses/by/4.0/";
   const credit =
@@ -178,7 +186,8 @@ export async function simReady(plan, get = fetch) {
     budget,
     packageId: pkg.package_id,
     url,
-    sha256: match[1],
+    sha256,
+    oid,
     author: "NVIDIA",
     terms,
     licenseHash,
