@@ -18,5 +18,12 @@
   - Grade: 중
   - Done when: 실패·권리·재배포 회귀와 OpenSpec 검증 통과
 
+- [x] T4. SimReady 소품 검색과 단일 취득
+  - Files: plugins/nereus-game/lib/simready.mjs, asset·unity 스킬, tests/smoke/simready.test.ts
+  - Interfaces: JSON → HF 메타데이터 → 검토한 GLB와 표시 기록
+  - Steps: Run: npm test -- simready opengame game-wiring · Expected: FAIL → PASS
+  - Grade: 중
+  - Done when: 권리·예산·범위·실패 회귀와 전체 검사 통과
+
 ## Global Constraints
 기존 Vitest 사용. 공개 메타데이터 조회 외 외부 전송·설치·구매 금지. 성능은 게임별 목표 예산을 따른다.

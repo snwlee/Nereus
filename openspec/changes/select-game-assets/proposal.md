@@ -5,4 +5,4 @@
 게임 확장의 착수 및 교체 요청을 기존 asset 절차에 연결하고 대표 장면에서 채택 근거를 기록한다.
 
 ## Impact
-game-harness 스킬과 확장 라우트, OpenGame 공개 API 도우미에 한정한다. 코어, 유료 연동, 설치와 출시는 범위 밖이다.
+game-harness 스킬과 확장 라우트, OpenGame 및 SimReady 공개 API 도우미에 한정한다. 코어, 유료 연동, 설치와 출시는 범위 밖이다.

@@ -42,6 +42,21 @@ JSON
 - 비공개 임시 폴더의 manifest.json에서 ID·파일 해시·URL·취득일·권리 근거를 게임별 비공개 기록으로 옮긴다. ZIP 내부 경로와 형식을 점검하고 모델·텍스처와 선택 동작만 §1 Blender로 보낸다. 임시본은 정리한다. 게임 전용 변환본만 반입하고 공개 Git·공유 패키지·릴리스 파일 목록에서 원본과 독립 배포물이 제외됐는지 검사한다.
 - 모바일은 빌드 증가량·장면 전체 삼각형 수·텍스처 메모리 예산을 먼저 배분한다. Blender에서 스킨 변형을 보며 감량·LOD를 적용하고 텍스처 축소·압축, 미사용 클립 제거 후 재측정한다. Unity는 `nereus-game:unity`의 반입 절차와 §6을 모두 통과해야 한다.
 
+### NVIDIA SimReady — 실사 게임 소품·환경
+
+[공식 USD](https://huggingface.co/datasets/nvidia/simready-assets)의 모델별 패키지와 [CodePawl 커뮤니티 변환본](https://huggingface.co/datasets/codepawl/simready-glb)의 조건을 모두 확인한다. 보유품이 부족한 게임에서만 아래 Node CLI와 공개 API를 쓴다. 로그인·MCP 설치·전체 동기화는 하지 않는다.
+
+```bash
+node lib/simready.mjs <<'JSON'
+{"use":"own-game","ownedGap":true,"role":"prop","style":"realistic","q":"fireExtinguisher","budget":{"bytes":1000000,"triangles":120000,"textures":6,"largestTextureEdge":1024,"drawCalls":8}}
+JSON
+```
+
+1. 플러그인 루트에서 소품은 prop, 환경은 environment로 두고 영문 모델명 일부와 슬롯별 상한을 넣는다. manifest.jsonl의 optimized 수치로 최대 세 후보를 비교한다. 예시 예산은 모바일 권장값이 아니다. preview로 실루엣·화풍·용도·카메라 거리를 확인한다. 실사와 맞지 않으면 제외한다.
+2. 두 저장소의 해당 버전 카드와 원본 폴더의 com.nvidia.simready.packaging.json, .metadata/LICENSE.txt, 상표·제3자 권리를 확인한다. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)의 저작자·원문·라이선스 링크와 기존 변경·추가 수정 표시, 고지 보존 및 추가 제한 금지를 지킬 수 없거나 불명확하면 중단한다.
+3. 검토 후에만 같은 입력에 `"selection":{"model":"선택한 asset","original":"versions.original 값","conversion":"versions.conversion 값","visualFit":true,"rightsReviewed":true}`를 추가한다. 버전 변경 시 다시 검색·검토한다. glb/의 내장형 한 파일만 받는다. USD 의존 폴더·LOD 묶음·외부 참조는 받지 않는다.
+4. 임시 manifest.json의 credit에 Blender 수정 내역을 더해 CREDITS.md와 게임 내 크레딧에 표시한다. §6 기록 후 임시본을 정리한다. meshopt·WebP 지원을 확인하고 §1 Blender에서 단위·축·재질을 검수해 숨은 면 제거, LOD, 재질 통합, 텍스처 축소와 단순 충돌체 적용 후 다시 측정한다. 디코딩 불가 시 보류한다. 원본 번들·외부 배포 금지.
+
 ## 0. 먼저 전제를 확인한다
 
 ```bash
