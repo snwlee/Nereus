@@ -6,6 +6,8 @@ import { expect, it, vi } from "vitest";
 import { routePrompt } from "../../plugins/nereus/hooks/scripts/lib/router.mjs";
 import { execute } from "../../plugins/nereus/skills/noca/scripts/noca.mjs";
 
+vi.mock("node:child_process", () => ({spawnSync: vi.fn()}));
+
 it("routes explicit NOCA only", () => {
   const matches = (s: string) => routePrompt(s).some(r => r.skill === "nereus:noca");
   expect(matches("NOCA로 QA")).toBe(true);
@@ -25,25 +27,29 @@ function mock() {
     { sandbox: {id: "box", state: "ready", linked_vm: "qa-vm", interface: "regular", agent_runtime: "native", openshell_object_id: "id"} },
     "Started harness task case-1 in sandbox box",
   ];
-  const spawn = vi.fn(() => {
+  const spawn = vi.mocked(spawnSync).mockReset().mockImplementation(() => {
     const value = replies.shift();
-    return {status: 0, stdout: typeof value === "string" ? value : JSON.stringify(value), stderr: "private"};
+    return {status: 0, stdout: typeof value === "string" ? value : JSON.stringify(value), stderr: "private", pid: 1, signal: null, output: []};
   });
   return {spawn, replies};
 }
 it("plans offline and refuses malformed or unapproved requests", () => {
   const {spawn} = mock();
-  expect(execute(args, spawn)).toBe("dry-run");
+  expect(execute(args)).toBe("dry-run");
   for (const invalid of [[], [...args,"run"], approved.slice(0,-1), [...approved,"x"], ["--all", ...approved.slice(1)], ["box","a,b",...approved.slice(2)]])
-    expect(execute(invalid, spawn)).toBe("blocked-input");
+    expect(execute(invalid)).toBe("blocked-input");
   expect(spawn).not.toHaveBeenCalled();
 });
 it("checks without submission and starts exactly once without approval flags", () => {
   const check = mock();
-  expect(execute([...args,"check"],check.spawn)).toBe("ready-unverified");
+  expect(execute([...args,"check"])).toBe("ready-unverified");
   expect(check.spawn).toHaveBeenCalledTimes(5);
   const {spawn} = mock();
-  expect(execute(approved,spawn)).toBe("started-unverified");
+  expect(execute(approved)).toBe("started-unverified");
+  for (const [file, , options] of spawn.mock.calls) {
+    expect(file).toBe("noca");
+    expect(options).toMatchObject({shell: false, stdio: ["ignore", "pipe", "ignore"], timeout: 30_000});
+  }
   expect(spawn.mock.calls.map(c => c[1])).toEqual([
     ["version"],["vm","list","-o","json"],["vm","services","status","qa-vm","-o","json"],
     ["sandbox","list","-o","json"],["sandbox","status","box","-o","json"],
@@ -59,17 +65,21 @@ it("fails closed without exposing diagnostics or retrying", () => {
     const item = replies[index] as any;
     if (!index) replies[0] = "private";
     else Object.assign(item.vms?.[0] ?? item.bindings?.[0] ?? item.sandbox ?? item,patch);
-    expect(execute(approved,spawn)).toMatch(/^blocked-/);
+    expect(execute(approved)).toMatch(/^blocked-/);
     expect(spawn.mock.calls.length).toBeLessThan(6);
   }
-  expect(execute(approved,()=>({status:null,error:new Error("private")}))).toBe("blocked-version");
-  const {spawn,replies} = mock();
-  replies[5] = "private";
-  expect(execute(approved,spawn)).toBe("submission-unknown");
-  expect(spawn).toHaveBeenCalledTimes(6);
+  vi.mocked(spawnSync).mockImplementationOnce(() => { throw new Error("private"); });
+  expect(execute(approved)).toBe("blocked-version");
+  for (const receipt of ["private", "Started harness task case-1 in sandbox another", "Started harness task case-2 in sandbox box"]) {
+    const {spawn,replies} = mock();
+    replies[5] = receipt;
+    expect(execute(approved)).toBe("submission-unknown");
+    expect(spawn).toHaveBeenCalledTimes(6);
+  }
 });
 
-it.skipIf(process.platform === "win32")("uses only a fake CLI and emits sanitized JSON", () => {
+it.skipIf(process.platform === "win32")("uses only a fake CLI and emits sanitized JSON", async () => {
+  const {spawnSync} = await vi.importActual<typeof import("node:child_process")>("node:child_process");
   const dir = mkdtempSync(join(tmpdir(), "noca-"));
   const invoke = () => spawnSync(process.execPath, [
     "plugins/nereus/skills/noca/scripts/noca.mjs", ...approved,
@@ -91,4 +101,11 @@ it.skipIf(process.platform === "win32")("uses only a fake CLI and emits sanitize
   } finally {
     rmSync(dir, {recursive: true, force: true});
   }
+});
+
+it("rejects option-like, non-string, control and oversized queries before lookup", () => {
+  const {spawn} = mock();
+  for (const query of [" --approve-tools", "\u202eabc", "a\nb", "x".repeat(1001), 3, null])
+    expect(execute([...approved.slice(0,3), query, ...approved.slice(4)])).toBe("blocked-input");
+  expect(spawn).not.toHaveBeenCalled();
 });
