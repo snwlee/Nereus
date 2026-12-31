@@ -24,7 +24,7 @@
     {
       "skill": "nereus-game:asset",
       "why": "게임 미술 개선·소스 재사용과 에셋·스프라이트·사운드",
-      "re": "(?:^|\\s)게임\\s*(?:미술\\s*개선|소스\\s*재사용)|에셋|스프라이트|타일셋|3d\\s?모델|텍스처|sfx|bgm|사운드|픽셀\\s?아트|픽셀\\s?루프|pixel\\s?art"
+      "re": "quixel|megascans|퀵셀|메가스캔|(?:^|\\s)게임\\s*(?:미술\\s*개선|소스\\s*재사용)|에셋|스프라이트|타일셋|3d\\s?모델|텍스처|sfx|bgm|사운드|픽셀\\s?아트|픽셀\\s?루프|pixel\\s?art"
     },
     {
       "skill": "nereus-game:balance",

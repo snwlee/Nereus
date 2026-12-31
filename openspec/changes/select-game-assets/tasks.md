@@ -32,5 +32,26 @@
   - Grade: 중
   - Done when: 일반 Git·LFS 해시, 버전·크기 거부 및 임시 샘플 정리 확인
 
+- [x] T6. Fab 검색과 선택 반입 [flow]
+  - Files: 양쪽 lib/megascans.mjs, tests/smoke/megascans.test.ts
+  - Interfaces: Fab → 로컬 선택 → 런타임 검증
+  - Steps: Run: npm test -- megascans · Expected: FAIL → PASS
+  - Grade: 중
+  - Done when: 양쪽 단독 실행과 차단 및 연결 테스트 통과
+
+- [x] T7. 실사 최적화 절차 연결
+  - Files: asset, unity, threejs SKILL.md
+  - Interfaces: Fab → 로컬 선택 → 런타임 검증
+  - Steps: Run: npm test -- megascans · Expected: FAIL → PASS
+  - Grade: 중
+  - Done when: 양쪽 단독 실행과 차단 및 연결 테스트 통과
+
+- [x] T8. 양쪽 검색어 연결
+  - Files: 양쪽 nereus-extension.json
+  - Interfaces: Fab → 로컬 선택 → 런타임 검증
+  - Steps: Run: npm test -- megascans · Expected: FAIL → PASS
+  - Grade: 중
+  - Done when: 양쪽 단독 실행과 차단 및 연결 테스트 통과
+
 ## Global Constraints
 기존 Vitest 사용. 공개 메타데이터 조회 외 외부 전송·설치·구매 금지. 성능은 게임별 목표 예산을 따른다.
