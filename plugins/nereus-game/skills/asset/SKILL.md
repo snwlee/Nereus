@@ -9,6 +9,29 @@ nereus:common 규칙을 따른다. 담당 에이전트: art-director.
 **게임 작업에만 적용한다.** 비게임 요청이나 자료 교체가 필요 없는 입력 버그 수정은 생략한다.
 엔진별 반입과 실행은 해당 엔진 담당자가 맡는다.
 
+## Quixel Megascans 실사 자료 선별
+
+보유품부터 확인하고 부족한 자연환경·건축·재질·데칼만 검토한다. 플러그인 루트에서 아래 명령으로 Fab 검색 링크를 만든다.
+
+```sh
+helper="$PWD/lib/megascans.mjs"
+echo '{"ownedGap":true,"query":"mossy wall decal"}' | node "$helper"
+```
+
+[무료화 공지](https://quixel.com/news/update-megascans-are-going-free-again)만으로 권리를 판단하지 않는다. 사용자가 Fab에서 게시자 Quixel, 개별 상품과 My Library 취득 기록, [Fab EULA](https://www.fab.com/eula)를 대조하고 필요한 포맷·해상도만 직접 받는다. 자동 로그인·약관 동의·구매·스크래핑 금지. 기존 Bridge·스튜디오 계약, Reference Only, 권리 미확인은 이 도구에서 제외한다.
+
+상품 하나마다 프로젝트의 상업 이용·변형·엔진·표시·배포 조건과 원본 비노출을 확인한 경우에만 rightsConfirmed를 true로 바꾼다. CLI는 사용자 확인을 기록하며 계정 권한을 조회하지 않는다. 아래 경로·상품 URL·UTC 취득일·프로젝트·합산 바이트 예산과 직속 파일명을 실제 값으로 교체한다.
+
+```sh
+(cd "/private/path/to/download" && node "$helper" <<'JSON'
+{"ownedGap":true,"publisher":"Quixel","listing":"https://www.fab.com/listings/<UUID>","acquired":"YYYY-MM-DD","license":"Fab Standard","project":"Garden","use":"embedded-project","rightsConfirmed":false,"maxBytes":16000000,"files":["wall.fbx","base.png","normal.png"]}
+JSON
+)
+```
+
+반환한 비공개 임시 폴더의 manifest.json과 권리 증빙을 프로젝트별로 보관한다. 파일 형식과 외부 참조를 점검하고 Blender에서 스케일·UV·노멀을 확인해 감량하고 LOD를 만든다. 모바일 텍스처는 목표 기기에 맞춰 축소·압축한다. 원본·독립 추출 가능 자료는 공개 Git·웹·템플릿·패키지에 재배포하지 않는다. 보호할 수 없으면 대체하고 임시본을 정리한다.
+Unity는 nereus-game:unity의 PBR 설정과 아래 §6 실제 플레이 비교를 통과해야 한다.
+
 ## 선정 목표와 후보
 
 착수 때는 플레이에서 개선할 점 하나(예: 적과 배경 구별), 목표 기기·화풍·용량·로딩·프레임 예산을 스펙에 적고 대표 장면 검증을 태스크에 넣는다.

@@ -157,3 +157,7 @@ Sonnet 5 에서는 주로 **정확성**을 보탤 뿐 기능 대부분은 플러
   그때까지 E2E 는 PlayMode 테스트 범위로 한정한다.
 - 로직을 MonoBehaviour 에 묻지 않는다. 묻는 만큼 EditMode 로 못 옮긴다.
 - 최신 기기에서만 성능을 측정하지 않는다.
+
+## Quixel Megascans
+
+asset의 상품별 권리 검토와 Blender 경량화 후 LODGroup 전환과 간소화 충돌체를 점검한다. PBR Base Color는 sRGB, Normal은 Normal Map으로 설정하고 선형 ORM은 채널을 확인해 셰이더별로 재패킹한다. URP Lit은 Metallic R과 Smoothness A(1 − Roughness), 별도 Occlusion G를 쓴다. 모바일은 맵별 최대 크기와 ASTC 등 지원 압축을 설정한다. 같은 실기기·플레이 경로에서 전후 식별성, 로딩, 빌드 크기, 삼각형, 드로우콜, 텍스처 메모리와 p95 프레임 시간을 기록하고 예산 초과·미측정이면 교체를 보류한다.
